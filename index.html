@@ -1,0 +1,3101 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Конфигуратор модульных домов</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+  --bg:#f1efea; --card:#ffffff; --line:#e3dfd6; --ink:#1f2328; --muted:#5d6168;
+  --field:#ece9e2; --accent:#e0592a; --teal:#1f7a8c;
+  --plan-bg:#ece9e2; --plan-cell:#e2ddd1; --plan-active:#cddbe0;
+  --wall:#3b4048; --open:#9aa7ab; --ghost:#9a958a; --scene:#ebe8e1;
+  --glass:#a9d3e3; --door:#c79a6b; --deck:#e3d3b4; --deck-line:#cdb68f;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#1b1c1f; --card:#24262a; --line:#363940; --ink:#ebe9e4; --muted:#a3a6ac;
+    --field:#2e3035; --accent:#f06a3a; --teal:#5cb8c9;
+    --plan-bg:#2b2d31; --plan-cell:#34373c; --plan-active:#3f5960;
+    --wall:#e3e5e8; --open:#7e8a8e; --ghost:#8b877f; --scene:#2b2d31;
+    --glass:#5f93a6; --door:#a87c50; --deck:#5a4a35; --deck-line:#6d5a40;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#1b1c1f; --card:#24262a; --line:#363940; --ink:#ebe9e4; --muted:#a3a6ac;
+  --field:#2e3035; --accent:#f06a3a; --teal:#5cb8c9;
+  --plan-bg:#2b2d31; --plan-cell:#34373c; --plan-active:#3f5960;
+  --wall:#e3e5e8; --open:#7e8a8e; --ghost:#8b877f; --scene:#2b2d31;
+  --glass:#5f93a6; --door:#a87c50; --deck:#5a4a35; --deck-line:#6d5a40;
+}
+*,*::before,*::after{box-sizing:inherit}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:15px;line-height:1.45}
+header{padding:10px 20px 14px;border-bottom:1px solid var(--line)}
+h1{margin:0;font-size:24px;font-weight:700;letter-spacing:-.01em}
+.sub{margin-top:4px;color:var(--muted);font-size:14px}
+main{display:grid;grid-template-columns:minmax(320px,440px) minmax(0,1fr) minmax(260px,300px);gap:20px;padding:20px;max-width:1760px;margin:0 auto;align-items:start}
+.c3d{align-self:stretch;display:flex;flex-direction:column}
+.c3d .view{flex:1;min-height:480px}
+.calc{grid-column:1/-1}
+main.noroom{grid-template-columns:minmax(320px,440px) minmax(0,1fr)}
+.rooms[hidden]{display:none}
+.rooms h2{margin-bottom:4px}
+.rooms .hint2{font-size:13px;color:var(--muted);margin:0 0 10px}
+.rooms .hint2[hidden]{display:none}
+.rrow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
+.rtx b{display:block;font-weight:600;font-size:15px}
+.rtx span{display:block;font-size:12.5px;color:var(--muted);line-height:1.35;margin-top:2px}
+.step{display:flex;align-items:center;gap:4px;flex-shrink:0}
+.step button{width:32px;height:32px;border:1px solid var(--line);background:var(--field);border-radius:4px;cursor:pointer;font-size:18px;line-height:1;color:var(--ink)}
+.step button:hover:not(:disabled){border-color:var(--accent);color:var(--accent)}
+.step button:disabled{opacity:.35;cursor:default}
+.step output{min-width:26px;text-align:center;font-family:"IBM Plex Mono",monospace;font-weight:600;font-size:16px}
+.step .tgl{width:44px;height:26px;border-radius:13px;padding:0;position:relative;background:var(--line);border:0}
+.step .tgl::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:var(--card);transition:left .15s}
+.step .tgl.on{background:var(--accent)}
+.step .tgl.on::after{left:21px}
+.room-err{margin:12px 0 0;padding:10px 12px;border-radius:4px;background:rgba(224,89,42,.1);color:var(--accent);font-size:13px}
+.room-err[hidden]{display:none}
+.h3d{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px;min-height:40px}
+.h3d h2{margin:0}
+.regen{display:flex;align-items:center;gap:12px}
+.regen[hidden]{display:none}
+.card{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:20px}
+h2{margin:0 0 14px;font-size:14px;font-weight:600;letter-spacing:.03em;color:var(--ink)}
+button,input{font:inherit;color:inherit}
+.tabs{display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap}
+.tab{flex:1 1 0;min-width:90px;height:36px;border:1px dashed #c9c4b8;background:var(--field);color:var(--teal);font-family:"IBM Plex Mono",monospace;font-size:13px;border-radius:3px;cursor:pointer;position:relative}
+.tab.floor{border-style:solid;border-color:var(--line);color:var(--muted)}
+.tab.active{background:var(--card);border:1px solid var(--accent);color:var(--accent)}
+.tab .x{position:absolute;right:6px;top:50%;transform:translateY(-50%);font-size:14px;line-height:1;padding:2px 4px;opacity:.6}
+.tab .x:hover{opacity:1}
+.seg{display:flex;border:1px solid var(--line);border-radius:3px;overflow:hidden;background:var(--field)}
+.seg button{flex:1;height:34px;border:0;background:transparent;cursor:pointer;font-size:14px;color:var(--muted)}
+.seg[hidden]{display:none}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button.on{background:var(--ink);color:var(--card)}
+.tools{margin-bottom:14px}
+.plan{background:var(--plan-bg);border-radius:3px;aspect-ratio:1/1;width:100%}
+.plan svg{display:block;width:100%;height:100%;touch-action:manipulation}
+.plan .cellhit,.plan .edgehit,.plan .wallhit{cursor:pointer}
+.plan .wallhit:hover{fill:var(--teal);fill-opacity:.25}
+.help{color:var(--muted);font-size:14px;margin:14px 0 0}
+.help p{margin:0}
+.btns{display:flex;gap:10px;margin-top:18px}
+.btn{flex:1;height:44px;border:1px solid var(--line);background:var(--field);border-radius:3px;cursor:pointer;font-size:14px}
+.btn:hover{border-color:#bdb7aa}
+.btn.danger{color:var(--accent)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+.editor{margin-top:14px;border:1px solid var(--teal);border-radius:4px;padding:14px;display:grid;gap:12px}
+.editor[hidden]{display:none}
+.ed-head{display:flex;justify-content:space-between;align-items:baseline}
+.ed-head b{font-weight:600}
+.ed-head small{color:var(--muted);font-size:13px;margin-left:6px}
+.linkbtn{border:0;background:none;color:var(--accent);cursor:pointer;font-size:14px;padding:2px 0}
+.dims{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.dims label,.posl{font-size:13px;color:var(--muted)}
+.dims input,.posrow input[type=number]{width:100%;height:38px;margin-top:4px;border:1px solid var(--line);background:var(--field);border-radius:3px;padding:0 8px;font-family:"IBM Plex Mono",monospace;font-size:14px}
+.dims label.off{opacity:.4}
+.pos{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center;font-size:13px;color:var(--muted)}
+.pos input{width:100%;accent-color:var(--teal)}
+.posrow{display:grid;grid-template-columns:110px auto 1fr;gap:8px;align-items:center;font-size:13px;color:var(--muted)}
+.posrow input[type=number]{margin-top:0}
+.posrow button{justify-self:end;height:34px;padding:0 12px;border:1px solid var(--line);background:var(--field);border-radius:3px;cursor:pointer;font-size:13px}
+.view{position:relative;height:auto;background:var(--scene);border-radius:3px;overflow:hidden;touch-action:none;cursor:grab}
+.view:active{cursor:grabbing}
+.view canvas{display:block}
+.hint{position:absolute;left:12px;bottom:10px;font-size:13px;color:var(--muted);pointer-events:none}
+.calc-in{display:grid;grid-template-columns:minmax(0,1fr) minmax(320px,420px);gap:32px;align-items:start}
+.stats{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:10px}
+.stats .row{grid-column:span 2}
+.stats .row.big{grid-column:span 6;order:-1}
+.stats .row.big b{font-size:28px}
+.row{display:flex;flex-direction:column;justify-content:flex-start;gap:4px;padding:14px 16px;background:var(--field);border-radius:4px}
+.row span{font-size:13px;color:var(--muted);line-height:1.3}
+.row b{font-family:"IBM Plex Mono",monospace;font-weight:600;color:var(--teal);font-size:22px;line-height:1.2}
+.calc-side .field:first-child{margin-top:0}
+.field{margin-top:14px}
+.field label{display:block;font-size:14px;color:var(--muted);margin-bottom:6px}
+.field input{width:100%;height:44px;border:1px solid var(--line);background:var(--field);border-radius:3px;padding:0 12px;font-family:"IBM Plex Mono",monospace;font-size:15px}
+.total{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;margin-top:18px;padding-top:18px;border-top:1px solid var(--line)}
+.total .lbl{color:var(--muted);font-size:14px;max-width:150px}
+.total .val{font-family:"IBM Plex Mono",monospace;font-weight:600;color:var(--accent);font-size:30px;line-height:1.25;text-align:right}
+.hbar{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+.hbtn{height:38px;padding:0 16px;border:1px solid var(--accent);background:var(--card);color:var(--accent);border-radius:3px;cursor:pointer;font-size:14px;font-weight:500}
+.hbtn:hover{background:var(--accent);color:#fff}
+.show{max-width:1760px;margin:20px auto 0;padding:0 20px}
+.show[hidden]{display:none}
+.show>*{background:var(--card)}
+.show-head{display:flex;justify-content:space-between;align-items:flex-start;gap:24px;border:1px solid var(--line);border-bottom:0;border-radius:6px 6px 0 0;padding:22px 26px 18px}
+.show-back{border:0;background:none;padding:0;color:var(--muted);font-size:13px;cursor:pointer;margin-bottom:12px}
+.show-back:hover{color:var(--accent)}
+.show-eyebrow{font-size:12px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--accent);margin-bottom:6px}
+.show-title{margin:0;font-size:28px;line-height:1.2;font-weight:600;letter-spacing:-.015em}
+.show-desc{margin:10px 0 0;font-size:15px;color:var(--ink)}
+.show-stats{margin:4px 0 0;font-size:14px;color:var(--muted)}
+.show-regen{display:inline-flex;align-items:center;gap:10px;height:40px;padding:0 18px;border:0;border-radius:4px;background:var(--accent);color:#fff;font-size:15px;font-weight:600;cursor:pointer;transition:filter .15s}
+.show-regen:hover:not(:disabled){filter:brightness(1.08)}
+.show-regen:disabled{opacity:.5;cursor:default}
+.show-regen:active svg{transform:rotate(-90deg)}
+.show-regen svg{transition:transform .25s}
+.show-var{font-size:13px;color:var(--muted);font-family:"IBM Plex Mono",monospace}
+.show-opts{display:flex;gap:36px;flex-wrap:wrap;border:1px solid var(--line);border-top:1px solid var(--line);border-radius:0 0 6px 6px;padding:18px 26px 22px;background:var(--card)}
+.og-l{font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:10px}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;min-width:92px;padding:9px 16px 10px;border:1px solid var(--line);border-radius:4px;background:var(--field);cursor:pointer;text-align:left;transition:border-color .15s,background .15s}
+.chip:hover{border-color:#bdb7aa}
+.chip b{font-size:16px;font-weight:600;line-height:1.25}
+.chip span{font-size:12px;color:var(--muted);line-height:1.3}
+.chip.on{background:var(--card);border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.chip.on b{color:var(--accent)}
+@media (max-width:720px){
+  .show{padding:0 12px;margin-top:12px}
+  .show-head{flex-direction:column;padding:18px}
+  .show-title{font-size:22px}
+  .show-opts{padding:16px 18px;gap:20px}
+}
+.wiz{position:fixed;inset:0;z-index:50;background:var(--bg);overflow-y:auto;padding:calc(env(safe-area-inset-top,0px) + 24px) 20px calc(env(safe-area-inset-bottom,0px) + 40px)}
+.wiz[hidden]{display:none}
+.wiz-in{max-width:1120px;margin:0 auto}
+.wiz-top{display:flex;align-items:center;gap:12px;min-height:40px;margin-bottom:28px}
+.wiz-brand{font-weight:700;font-size:16px}
+.wiz-crumbs{color:var(--muted);font-size:14px;flex:1}
+.wiz-back,.wiz-x{height:36px;padding:0 14px;border:1px solid var(--line);background:var(--card);border-radius:3px;cursor:pointer;font-size:14px}
+.wiz-back[hidden]{display:none}
+.wiz-x{width:36px;padding:0;font-size:18px;line-height:1}
+.wiz-q{font-size:34px;font-weight:700;letter-spacing:-.02em;margin:0 0 6px}
+.wiz-sub{color:var(--muted);margin:0 0 28px;font-size:16px}
+.wiz-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px}
+.wcard{display:flex;flex-direction:column;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:20px;cursor:pointer;transition:border-color .15s,transform .15s;color:inherit;font:inherit}
+.wcard:hover{border-color:var(--accent);transform:translateY(-2px)}
+.wcard .ic{width:56px;height:56px;color:var(--accent);margin-bottom:18px}
+.wcard .ic svg{width:100%;height:100%;display:block}
+.wcard b{font-size:18px;font-weight:600;margin-bottom:4px}
+.wcard span{color:var(--muted);font-size:14px}
+.wcard.tpl .pv{display:flex;gap:10px;align-items:flex-end;justify-content:center;background:var(--plan-bg);border-radius:4px;padding:14px;margin-bottom:16px;min-height:150px}
+.wcard.tpl .pv figure{margin:0;text-align:center}
+.wcard.tpl .pv figcaption{font-size:11px;color:var(--muted);font-family:"IBM Plex Mono",monospace;margin-top:4px}
+.wcard.tpl .stats{margin-top:12px;font-family:"IBM Plex Mono",monospace;font-size:13px;color:var(--teal)}
+.wcard.tpl .price{font-family:"IBM Plex Mono",monospace;font-weight:600;color:var(--accent);font-size:17px;margin-top:4px}
+.wcard.ghost{background:transparent;border-style:dashed}
+.wiz-foot{margin-top:28px;display:flex;gap:12px;flex-wrap:wrap}
+.wiz-foot button{height:44px;padding:0 20px;border:1px solid var(--line);background:var(--card);border-radius:3px;cursor:pointer;font-size:15px}
+.wiz-foot button.main{border-color:var(--teal);color:var(--teal)}
+@media (max-width:720px){ .wiz-q{font-size:26px} .wiz-grid{grid-template-columns:minmax(0,1fr)} }
+@media (min-width:1001px){
+  main,main.noroom{grid-template-columns:minmax(320px,420px) minmax(0,1fr)}
+  main>.card:first-child{grid-column:1;grid-row:1}
+  .c3d{grid-column:2;grid-row:1 / span 2;align-self:start}
+  .c3d .view{min-height:0;height:clamp(480px,calc(100vh - 110px),860px);flex:none}
+  .rooms{grid-column:1;grid-row:2}
+  .calc{grid-row:3}
+}
+@media (max-width:1000px){
+  main,main.noroom{grid-template-columns:minmax(0,1fr)}
+  .c3d{position:static;order:-1;grid-column:auto;grid-row:auto}
+  .rooms,.calc,main>.card:first-child{grid-column:auto;grid-row:auto}
+  #roomList{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));column-gap:24px}
+  .c3d .view{min-height:520px}
+  .calc-in{grid-template-columns:minmax(0,1fr)}
+}
+@media (max-width:640px){
+  .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .stats .row{grid-column:span 1}
+  .stats .row.big{grid-column:span 2}
+}
+@media (max-width:720px){
+  main{grid-template-columns:minmax(0,1fr);padding:12px;gap:12px}
+  .c3d .view{min-height:380px}
+  h1{font-size:20px}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="hbar">
+    <div>
+      <h1>Конфигуратор модульных домов</h1>
+      <div class="sub">Ячеистый металлокаркас · шаг сетки 2400×2400 мм · высота ячейки 3000 мм · толщина стены 200 мм</div>
+    </div>
+  </div>
+</header>
+<section class="show" id="show" hidden>
+  <div class="show-head">
+    <div class="show-info">
+      <button class="show-back" id="showBack">← Все типы объектов</button>
+      <div class="show-eyebrow" id="showEyebrow"></div>
+      <h2 class="show-title" id="showTitle"></h2>
+      <p class="show-desc" id="showDesc"></p>
+      <p class="show-stats" id="showStats"></p>
+    </div>
+  </div>
+  <div class="show-opts" id="showOpts"></div>
+</section>
+<main>
+  <section class="card">
+    <h2 id="planTitle">ПЛАН — нажмите на ячейку, чтобы добавить/убрать</h2>
+    <div class="tabs" id="tabs"></div>
+    <div class="seg tools" id="tools" role="group" aria-label="Инструмент">
+      <button data-mode="cells" class="on">Помещения</button>
+      <button data-mode="door">Двери</button>
+      <button data-mode="window">Окна</button>
+    </div>
+    <div class="plan"><svg id="plan" viewBox="0 0 400 400" aria-label="План этажа"></svg></div>
+
+    <div class="editor" id="editor" hidden>
+      <div class="ed-head"><div><b id="edTitle">Дверь</b><small id="edWhere"></small></div><button class="linkbtn" id="edDel">Удалить</button></div>
+      <div class="seg" id="edType"><button data-v="door">Дверь</button><button data-v="window">Окно</button></div>
+      <div class="seg" id="edKind"><button data-v="normal">Обычное окно</button><button data-v="floor">Окно в пол</button></div>
+      <div class="dims">
+        <label>Ширина, мм<input id="edW" type="number" step="50"></label>
+        <label>Высота, мм<input id="edH" type="number" step="50"></label>
+        <label id="edSillL">Подоконник, мм<input id="edSill" type="number" step="50"></label>
+      </div>
+      <div>
+        <div class="posl">Положение на стене</div>
+        <div class="pos"><span id="edLo">левее</span><input id="edOff" type="range" step="50"><span id="edHi">правее</span></div>
+      </div>
+      <div class="posrow"><input id="edOffN" type="number" step="50"><span>мм от центра стены</span><button id="edCenter">По центру</button></div>
+    </div>
+
+    <div class="help" id="help"></div>
+    <div class="btns">
+      <button class="btn" id="example">Тип объекта</button>
+      <button class="btn danger" id="clear">Очистить этаж</button>
+    </div>
+  </section>
+
+  <section class="card c3d">
+    <div class="h3d">
+      <h2>3D-ВИЗУАЛИЗАЦИЯ</h2>
+      <div class="regen" id="regenBar" hidden>
+        <span class="show-var" id="regenVar"></span>
+        <button class="show-regen" id="showRegen"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>Перегенерировать</button>
+      </div>
+    </div>
+    <div class="view" id="view">
+      <div class="hint">🖱 зажмите и тяните — вращение, колесо — масштаб</div>
+    </div>
+  </section>
+
+  <section class="card rooms" id="rooms" hidden>
+    <h2>СОСТАВ ПОМЕЩЕНИЙ</h2>
+    <p class="hint2">Добавьте или уберите помещения — планировка соберётся заново.</p>
+    <p class="hint2" id="roomNote" hidden>Под спальнями второго этажа на первом этаже автоматически появляются гостевая, хобби-комната или кладовая — чтобы второму этажу было на что опереться.</p>
+    <div id="roomList"></div>
+    <p class="room-err" id="roomErr" hidden></p>
+    <p class="room-err" id="typeNote" hidden></p>
+  </section>
+
+  <section class="card calc">
+    <h2>ПАРАМЕТРЫ И СТОИМОСТЬ</h2>
+    <div class="calc-in">
+    <div class="stats">
+    <div class="row"><span>Этажей</span><b id="sFloors">1</b></div>
+    <div class="row"><span>Ячеек в конфигурации</span><b id="sCells">0</b></div>
+    <div class="row"><span>Модулей (связных групп)</span><b id="sMods">0</b></div>
+    <div class="row"><span>Дверей</span><b id="sDoors">0</b></div>
+    <div class="row"><span>Окон</span><b id="sWins">0</b></div>
+    <div class="row big"><span>Внутренняя площадь</span><b id="sInner">0 м²</b></div>
+    <div class="row big"><span>Габаритная площадь этажей</span><b id="sGross">0 м²</b></div>
+    <div class="row"><span>Терраса, балкон, навес</span><b id="sTer">0 м²</b></div>
+    </div>
+    <div class="calc-side">
+    <div class="field"><label for="price">Цена за ячейку, ₽</label><input id="price" type="number" min="0" step="1000" value="780000"></div>
+    <div class="field"><label for="mount">Цена монтажа/логистики за ячейку, ₽</label><input id="mount" type="number" min="0" step="1000" value="120000"></div>
+    <div class="field"><label for="terPrice">Цена ячейки террасы или балкона (с монтажом), ₽</label><input id="terPrice" type="number" min="0" step="1000" value="350000"></div>
+    <div class="total"><div class="lbl">Предварительная стоимость</div><div class="val" id="sTotal">0 ₽</div></div>
+    </div>
+    </div>
+  </section>
+</main>
+
+<div class="wiz" id="wiz" hidden>
+  <div class="wiz-in">
+    <div class="wiz-top">
+      <button class="wiz-back" id="wizBack" hidden>← Назад</button>
+      <div class="wiz-crumbs" id="wizCrumbs"></div>
+      <button class="wiz-x" id="wizClose" title="Закрыть" aria-label="Закрыть">×</button>
+    </div>
+    <h2 class="wiz-q" id="wizQ"></h2>
+    <p class="wiz-sub" id="wizSub"></p>
+    <div class="wiz-grid" id="wizGrid"></div>
+    <div class="wiz-foot" id="wizFoot"></div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function(){
+// ---------- Константы (метры) ----------
+const N = 12;         // размер сетки участка, ячеек
+const S = 2.4;        // шаг сетки
+const H = 3.0;        // высота ячейки
+const T = 0.2;        // толщина стены
+const SLAB = 0.12;    // толщина плиты пола (визуально)
+const CELL_GROSS = S*S;            // 5.76 м²
+const CELL_INNER = (S-T)*(S-T);    // 4.84 м²
+const MAX_FLOORS = 4;
+
+// Проёмы, мм
+const SEG_MM = 2400;               // длина стены одной ячейки по осям
+const CLEAR_MM = SEG_MM - 200;     // 2200 — между узлами стен
+const MAX_TOP = 2700;              // верх проёма от чистого пола (над ним перемычка)
+const DEF = {
+  door:  {w:900,  h:2100, sill:0},
+  window:{w:1200, h:1400, sill:850},
+};
+
+// ---------- Состояние ----------
+let floors = [newFloor()];
+let cur = 0;
+let mode = 'cells';
+let sel = null; // ключ стены выбранного проёма на текущем этаже
+function newFloor(){ return {cells:new Set(), walls:new Set(), open:{}, labels:[], stairs:[], ter:new Set()}; }
+const key = (x,y)=>x+','+y;
+const has = (f,x,y)=> !!floors[f] && floors[f].cells.has(key(x,y));
+// Ключ ребра: "v:X,Y" — линия x=X на ряду Y; "h:X,Y" — линия y=Y в столбце X
+function edgeKey(ax,ay,bx,by){
+  if(ay===by) return 'v:'+Math.max(ax,bx)+','+ay;
+  return 'h:'+ax+','+Math.max(ay,by);
+}
+function parseEdge(ek){ const [t,r]=ek.split(':'); const [a,b]=r.split(',').map(Number); return {t,a,b}; }
+
+// Все стены этажа: контур + включённые перегородки.
+// inner: +1/-1 — в какую сторону от линии находится помещение (для наружных), 0 — перегородка
+function wallSegments(f){
+  const segs=new Map(), F=floors[f];
+  F.cells.forEach(k=>{
+    const [x,y]=k.split(',').map(Number);
+    if(!has(f,x,y-1)) segs.set('h:'+x+','+y,{x1:x,z1:y,x2:x+1,z2:y,inner:1});
+    if(!has(f,x,y+1)) segs.set('h:'+x+','+(y+1),{x1:x,z1:y+1,x2:x+1,z2:y+1,inner:-1});
+    if(!has(f,x-1,y)) segs.set('v:'+x+','+y,{x1:x,z1:y,x2:x,z2:y+1,inner:1});
+    if(!has(f,x+1,y)) segs.set('v:'+(x+1)+','+y,{x1:x+1,z1:y,x2:x+1,z2:y+1,inner:-1});
+  });
+  F.walls.forEach(ek=>{
+    const {t,a,b}=parseEdge(ek);
+    if(t==='v'){ if(has(f,a-1,b)&&has(f,a,b)) segs.set(ek,{x1:a,z1:b,x2:a,z2:b+1,inner:0}); }
+    else { if(has(f,a,b-1)&&has(f,a,b)) segs.set(ek,{x1:a,z1:b,x2:a+1,z2:b,inner:0}); }
+  });
+  return segs;
+}
+
+// ---------- Проёмы: ограничения ----------
+const r50=v=>Math.round(v/50)*50;
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+function sillOf(o){ return o.type==='door'||o.kind==='floor'?0:o.sill; }
+function normalize(o){
+  o.w=clamp(r50(+o.w||0), o.type==='door'?600:400, CLEAR_MM);
+  if(o.type==='door'){
+    o.sill=0; o.h=clamp(r50(+o.h||0),1800,MAX_TOP);
+  } else if(o.kind==='floor'){
+    o.h=clamp(r50(+o.h||0),1200,MAX_TOP);
+  } else {
+    o.sill=clamp(r50(+o.sill||0),200,MAX_TOP-300);
+    o.h=clamp(r50(+o.h||0),300,MAX_TOP-o.sill);
+  }
+  const m=(CLEAR_MM-o.w)/2;
+  o.off=clamp(r50(+o.off||0),-m,m);
+  return o;
+}
+function makeOpening(type){
+  const d=DEF[type];
+  return normalize({type, kind:'normal', w:d.w, h:d.h, sill:d.sill, off:0});
+}
+
+// ---------- Сохранение ----------
+const STORE='mhc-state-v1';
+const CATS_KEYS=['house','commercial','tour'];
+function save(){
+  try{
+    localStorage.setItem(STORE, JSON.stringify({
+      floors:floors.map(f=>({cells:[...f.cells],walls:[...f.walls],open:f.open,labels:f.labels,stairs:f.stairs,ter:[...f.ter]})),
+      cur, price:priceEl.value, mount:mountEl.value, terPrice:$('terPrice').value, show
+    }));
+  }catch(e){}
+}
+function load(){
+  try{
+    const raw=localStorage.getItem(STORE); if(!raw) return;
+    const d=JSON.parse(raw);
+    if(Array.isArray(d.floors)&&d.floors.length){
+      floors=d.floors.map(f=>({cells:new Set(f.cells||[]),walls:new Set(f.walls||[]),open:f.open||{},labels:f.labels||[],stairs:(f.stairs||[]).filter(st=>st.open),ter:new Set(f.ter||[])}));
+      cur=Math.min(d.cur|0,floors.length-1);
+    }
+    if(d.price!=null) priceEl.value=d.price;
+    if(d.mount!=null) mountEl.value=d.mount;
+    if(d.terPrice!=null) $('terPrice').value=d.terPrice;
+    if(d.show&&d.show.cat&&CATS_KEYS.includes(d.show.cat)) show={cat:d.show.cat,opts:Object.assign(catDefaults(d.show.cat),d.show.opts||{}),idx:d.show.idx|0};
+    if(show.cat==='commercial'&&!COM_SPEC[show.opts.purpose]) show.opts=catDefaults('commercial');
+  }catch(e){}
+}
+
+// ---------- DOM ----------
+const $=id=>document.getElementById(id);
+const plan=$('plan'), tabsEl=$('tabs'), priceEl=$('price'), mountEl=$('mount');
+const NS='http://www.w3.org/2000/svg';
+const P=20, C=360/N; // отступ и размер ячейки в SVG
+const px=v=>P+v*C;
+function el(tag,attrs,parent){
+  const e=document.createElementNS(NS,tag);
+  for(const k in attrs) e.setAttribute(k,attrs[k]);
+  if(parent) parent.appendChild(e);
+  return e;
+}
+
+// ---------- Инструменты ----------
+const HELP={
+  cells:[
+    'Клик по ячейке — добавить/убрать помещение.',
+    'Клик по кружку на границе двух ячеек — поставить или снять стену между ними (пунктир = проём, сплошная точка = стена). Так можно собрать комнату из 1, 2, 4, 6 ячеек, оставив нужные перегородки.',
+    'Серый пунктирный контур — план этажа ниже, для выравнивания стен и лестниц.'
+  ],
+  door:[
+    'Клик по стене — поставить дверь. Подходят и наружные стены, и перегородки.',
+    'Клик по стене с дверью или окном — выбрать проём и изменить ширину, высоту и положение.',
+    'На одном участке стены длиной 2400 мм помещается один проём.'
+  ],
+  window:[
+    'Клик по стене — поставить окно. Окно бывает обычным, с подоконником, или в пол.',
+    'Клик по стене с дверью или окном — выбрать проём и изменить ширину, высоту и положение.',
+    'На одном участке стены длиной 2400 мм помещается один проём.'
+  ]
+};
+const TITLE={cells:'ПЛАН — нажмите на ячейку, чтобы добавить/убрать',door:'ПЛАН — нажмите на стену, чтобы поставить дверь',window:'ПЛАН — нажмите на стену, чтобы поставить окно'};
+$('tools').querySelectorAll('button').forEach(b=>b.onclick=()=>{
+  mode=b.dataset.mode; if(mode==='cells') sel=null; update();
+});
+function renderTools(){
+  $('tools').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.mode===mode));
+  $('help').innerHTML=HELP[mode].map(t=>'<p>'+t+'</p>').join('');
+  $('planTitle').textContent=TITLE[mode];
+}
+
+// ---------- Вкладки этажей ----------
+function renderTabs(){
+  tabsEl.innerHTML='';
+  floors.forEach((f,i)=>{
+    const b=document.createElement('button');
+    b.className='tab floor'+(i===cur?' active':'');
+    b.textContent=(i+1)+' этаж';
+    b.onclick=()=>{cur=i;sel=null;update();};
+    if(i===floors.length-1 && floors.length>1){
+      const x=document.createElement('span');
+      x.className='x'; x.textContent='×'; x.title='Удалить этаж';
+      x.onclick=(ev)=>{ev.stopPropagation(); floors.pop(); cur=Math.min(cur,floors.length-1); sel=null; update();};
+      b.appendChild(x);
+    }
+    tabsEl.appendChild(b);
+  });
+  if(floors.length<MAX_FLOORS){
+    const add=document.createElement('button');
+    add.className='tab'; add.textContent='+ этаж';
+    add.onclick=()=>{floors.push(newFloor()); cur=floors.length-1; sel=null; update();};
+    tabsEl.appendChild(add);
+  }
+}
+
+// ---------- 2D-план ----------
+function boundaryEdges(f){
+  const out=[];
+  floors[f].cells.forEach(k=>{
+    const [x,y]=k.split(',').map(Number);
+    if(!has(f,x,y-1)) out.push([x,y,x+1,y]);
+    if(!has(f,x,y+1)) out.push([x,y+1,x+1,y+1]);
+    if(!has(f,x-1,y)) out.push([x,y,x,y+1]);
+    if(!has(f,x+1,y)) out.push([x+1,y,x+1,y+1]);
+  });
+  return out;
+}
+
+function renderPlan(){
+  plan.innerHTML='';
+  const css=getComputedStyle(document.documentElement);
+  const cv=n=>css.getPropertyValue(n).trim();
+  const F=floors[cur];
+  const segs=wallSegments(cur);
+
+  for(let y=0;y<N;y++)for(let x=0;x<N;x++)
+    el('rect',{x:px(x)+1,y:px(y)+1,width:C-2,height:C-2,fill:cv('--plan-cell')},plan);
+  F.cells.forEach(k=>{
+    const [x,y]=k.split(',').map(Number);
+    el('rect',{x:px(x),y:px(y),width:C,height:C,fill:cv('--plan-active')},plan);
+  });
+  // террасы и балконы: настил и ограждение
+  F.ter.forEach(k=>{
+    const [x,y]=k.split(',').map(Number);
+    el('rect',{x:px(x),y:px(y),width:C,height:C,fill:cv('--deck')},plan);
+    for(let i=1;i<5;i++) el('line',{x1:px(x),y1:px(y)+C*i/5,x2:px(x+1),y2:px(y)+C*i/5,stroke:cv('--deck-line'),'stroke-width':1},plan);
+  });
+  F.ter.forEach(k=>{
+    const [x,y]=k.split(',').map(Number);
+    const free=(nx,ny)=>!F.ter.has(key(nx,ny))&&!F.cells.has(key(nx,ny));
+    const L=(x1,y1,x2,y2)=>el('line',{x1:px(x1),y1:px(y1),x2:px(x2),y2:px(y2),stroke:cv('--wall'),'stroke-width':1.5,'stroke-dasharray':'1 2.5','stroke-linecap':'round'},plan);
+    if(free(x,y-1)) L(x,y,x+1,y); if(free(x,y+1)) L(x,y+1,x+1,y+1); if(free(x-1,y)) L(x,y,x,y+1); if(free(x+1,y)) L(x+1,y,x+1,y+1);
+  });
+  if(cur>0){
+    boundaryEdges(cur-1).forEach(([x1,y1,x2,y2])=>{
+      el('line',{x1:px(x1),y1:px(y1),x2:px(x2),y2:px(y2),stroke:cv('--ghost'),'stroke-width':2,'stroke-dasharray':'5 4'},plan);
+    });
+  }
+  // клик по ячейкам: добавить/убрать в режиме «Помещения», снять выделение в остальных
+  for(let y=0;y<N;y++)for(let x=0;x<N;x++){
+    const r=el('rect',{x:px(x),y:px(y),width:C,height:C,fill:'transparent',class:mode==='cells'?'cellhit':''},plan);
+    r.addEventListener('click',()=>{ if(mode==='cells') toggleCell(x,y); else if(sel){sel=null;update();} });
+  }
+  // внутренние рёбра
+  const internal=[];
+  F.cells.forEach(k=>{
+    const [x,y]=k.split(',').map(Number);
+    if(has(cur,x+1,y)) internal.push([x,y,x+1,y]);
+    if(has(cur,x,y+1)) internal.push([x,y,x,y+1]);
+  });
+  const edgeLine=(ax,ay,bx,by)=> ay===by ? [px(bx),px(ay),px(bx),px(ay+1)] : [px(ax),px(by),px(ax+1),px(by)];
+  internal.forEach(([ax,ay,bx,by])=>{
+    const wall=F.walls.has(edgeKey(ax,ay,bx,by));
+    const [x1,y1,x2,y2]=edgeLine(ax,ay,bx,by);
+    el('line',{x1,y1,x2,y2,stroke:wall?cv('--wall'):cv('--open'),'stroke-width':wall?4:1.5,'stroke-dasharray':wall?'':'3 3'},plan);
+  });
+  boundaryEdges(cur).forEach(([x1,y1,x2,y2])=>{
+    el('line',{x1:px(x1),y1:px(y1),x2:px(x2),y2:px(y2),stroke:cv('--accent'),'stroke-width':2.5,'stroke-linecap':'square'},plan);
+  });
+
+  // лестницы: на этом этаже — марш со стрелкой, на этаже выше — проём в перекрытии
+  stairBands(cur).forEach(b=>drawStair(b,false,cv));
+  if(cur>0) stairBands(cur-1).forEach(b=>drawStair(b,true,cv));
+  // названия помещений
+  (F.labels||[]).forEach(l=>{
+    const room=l.w*C*0.72;
+    let lines=[l.t], fs=Math.min(8,room/(l.t.length*0.56));
+    const cut=l.t.search(/[- ]/);
+    if(fs<6.5 && cut>0){
+      lines=[l.t.slice(0,cut+(l.t[cut]==='-'?1:0)), l.t.slice(cut+1)];
+      fs=Math.min(8,room/(Math.max(...lines.map(x=>x.length))*0.56));
+    }
+    const t=el('text',{x:px(l.x),y:px(l.y)+fs*0.35-(lines.length-1)*fs*0.55,'font-size':fs.toFixed(2),'text-anchor':'middle',fill:cv('--muted'),stroke:cv('--plan-active'),'stroke-width':2.5,'paint-order':'stroke','stroke-linejoin':'round','font-family':'IBM Plex Sans, system-ui, sans-serif','pointer-events':'none'},plan);
+    lines.forEach((ln,i)=>{ const sp=el('tspan',{x:px(l.x),dy:i?fs*1.1:0},t); sp.textContent=ln; });
+  });
+
+  // проёмы
+  Object.entries(F.open).forEach(([ek,o])=>{
+    const s=segs.get(ek); if(!s) return;
+    drawOpening(ek,s,o,cv);
+  });
+
+  if(mode==='cells'){
+    internal.forEach(([ax,ay,bx,by])=>{
+      const ek=edgeKey(ax,ay,bx,by), wall=F.walls.has(ek);
+      const cx=ay===by?px(bx):px(ax)+C/2, cy=ay===by?px(ay)+C/2:px(by);
+      el('circle',{cx,cy,r:6,fill:wall?cv('--wall'):cv('--card'),stroke:wall?cv('--wall'):cv('--open'),'stroke-width':1.5,'pointer-events':'none'},plan);
+      const hit=el('circle',{cx,cy,r:12,fill:'transparent',class:'edgehit'},plan);
+      el('title',{},hit).textContent=wall?'Стена — нажмите, чтобы сделать проём':'Проём — нажмите, чтобы поставить стену';
+      hit.addEventListener('click',(ev)=>{ev.stopPropagation(); toggleWall(ek);});
+    });
+  } else {
+    // зоны клика по стенам
+    segs.forEach((s,ek)=>{
+      const horiz=s.z1===s.z2, th=14;
+      const r=el('rect',horiz
+        ?{x:px(s.x1)+4,y:px(s.z1)-th/2,width:C-8,height:th}
+        :{x:px(s.x1)-th/2,y:px(s.z1)+4,width:th,height:C-8},plan);
+      r.setAttribute('class','wallhit'); r.setAttribute('fill','transparent'); r.setAttribute('rx',3);
+      const o=F.open[ek];
+      el('title',{},r).textContent=o?(o.type==='door'?'Дверь — нажмите, чтобы изменить':'Окно — нажмите, чтобы изменить'):(mode==='door'?'Поставить дверь':'Поставить окно');
+      r.addEventListener('click',(ev)=>{ev.stopPropagation(); wallClick(ek);});
+    });
+  }
+}
+
+// along: положение вдоль стены в долях ячейки (0..1)
+function openingSpan(o){
+  const c=0.5+o.off/SEG_MM, h=o.w/2/SEG_MM;
+  return [c-h,c+h];
+}
+function drawOpening(ek,s,o,cv){
+  const horiz=s.z1===s.z2;
+  const [a0,a1]=openingSpan(o);
+  // точки вдоль стены в пикселях
+  const P0=horiz?[px(s.x1+a0),px(s.z1)]:[px(s.x1),px(s.z1+a0)];
+  const P1=horiz?[px(s.x1+a1),px(s.z1)]:[px(s.x1),px(s.z1+a1)];
+  const t=horiz?[1,0]:[0,1], n=horiz?[0,1]:[1,0];
+  const half=5, len=(a1-a0)*C;
+  const rect={x:Math.min(P0[0],P1[0])-(horiz?0:half),y:Math.min(P0[1],P1[1])-(horiz?half:0),width:horiz?len:half*2,height:horiz?half*2:len};
+  const g=el('g',{'pointer-events':'none'},plan);
+  el('rect',Object.assign({},rect,{fill:cv('--plan-active')}),g);
+  if(o.type==='door'){
+    const side=s.inner||1, w=len;
+    const tip=[P0[0]+n[0]*side*w,P0[1]+n[1]*side*w];
+    const u=[tip[0]-P0[0],tip[1]-P0[1]], v=[P1[0]-P0[0],P1[1]-P0[1]];
+    const sweep=(u[0]*v[1]-u[1]*v[0])>0?1:0;
+    el('line',{x1:P0[0],y1:P0[1],x2:tip[0],y2:tip[1],stroke:cv('--wall'),'stroke-width':2},g);
+    el('path',{d:`M${tip[0]} ${tip[1]} A${w} ${w} 0 0 ${sweep} ${P1[0]} ${P1[1]}`,fill:'none',stroke:cv('--wall'),'stroke-width':1,'stroke-dasharray':'3 2'},g);
+    [P0,P1].forEach(p=>el('line',{x1:p[0]-n[0]*half,y1:p[1]-n[1]*half,x2:p[0]+n[0]*half,y2:p[1]+n[1]*half,stroke:cv('--wall'),'stroke-width':2},g));
+  } else {
+    el('rect',Object.assign({},rect,{fill:cv('--glass'),stroke:cv('--wall'),'stroke-width':1.5}),g);
+    el('line',{x1:P0[0],y1:P0[1],x2:P1[0],y2:P1[1],stroke:cv('--wall'),'stroke-width':1},g);
+    if(o.kind==='floor'){
+      // окно в пол — засечки на торцах
+      [P0,P1].forEach(p=>el('line',{x1:p[0]-n[0]*(half+4),y1:p[1]-n[1]*(half+4),x2:p[0]+n[0]*(half+4),y2:p[1]+n[1]*(half+4),stroke:cv('--wall'),'stroke-width':2},g));
+    }
+  }
+  if(sel===ek){
+    el('rect',{x:rect.x-3,y:rect.y-3,width:rect.width+6,height:rect.height+6,fill:'none',stroke:cv('--teal'),'stroke-width':2,rx:3},g);
+  }
+}
+
+function toggleCell(x,y){
+  const F=floors[cur], k=key(x,y);
+  if(F.ter.has(k)){ F.ter.delete(k); update(); return; }
+  if(F.cells.has(k)){
+    F.cells.delete(k);
+    [edgeKey(x,y,x+1,y),edgeKey(x-1,y,x,y),edgeKey(x,y,x,y+1),edgeKey(x,y-1,x,y)].forEach(e=>F.walls.delete(e));
+  } else F.cells.add(k);
+  update();
+}
+function toggleWall(ek){
+  const F=floors[cur];
+  F.walls.has(ek)?F.walls.delete(ek):F.walls.add(ek);
+  update();
+}
+function wallClick(ek){
+  const F=floors[cur];
+  if(!F.open[ek]) F.open[ek]=makeOpening(mode);
+  sel=ek; update();
+}
+
+// ---------- Редактор проёма ----------
+const ed={
+  box:$('editor'), title:$('edTitle'), where:$('edWhere'), type:$('edType'), kind:$('edKind'),
+  w:$('edW'), h:$('edH'), sill:$('edSill'), sillL:$('edSillL'),
+  off:$('edOff'), offN:$('edOffN'), lo:$('edLo'), hi:$('edHi')
+};
+function curOpen(){ return sel?floors[cur].open[sel]:null; }
+function renderEditor(){
+  const o=curOpen();
+  if(!o || mode==='cells'){ ed.box.hidden=true; return; }
+  ed.box.hidden=false;
+  const s=wallSegments(cur).get(sel);
+  ed.title.textContent=o.type==='door'?'Дверь':(o.kind==='floor'?'Окно в пол':'Окно');
+  ed.where.textContent=s&&s.inner===0?'· перегородка':'· наружная стена';
+  ed.type.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v===o.type));
+  ed.kind.hidden=o.type!=='window';
+  ed.kind.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v===o.kind));
+  ed.w.value=o.w; ed.h.value=o.h;
+  const noSill=o.type==='door'||o.kind==='floor';
+  ed.sill.value=sillOf(o); ed.sill.disabled=noSill; ed.sillL.classList.toggle('off',noSill);
+  const m=(CLEAR_MM-o.w)/2;
+  ed.off.min=-m; ed.off.max=m; ed.off.value=o.off; ed.off.disabled=m===0;
+  ed.offN.value=o.off;
+  const horiz=sel.startsWith('h:');
+  ed.lo.textContent=horiz?'← левее':'↑ выше';
+  ed.hi.textContent=horiz?'правее →':'ниже ↓';
+}
+function editOpen(fn,full){
+  const o=curOpen(); if(!o) return;
+  fn(o); normalize(o);
+  if(full) update(); else { renderPlan(); renderEditor(); build3d(); calc(); save(); }
+}
+ed.type.querySelectorAll('button').forEach(b=>b.onclick=()=>editOpen(o=>{
+  if(o.type===b.dataset.v) return;
+  const d=DEF[b.dataset.v]; o.type=b.dataset.v; o.kind='normal'; o.w=d.w; o.h=d.h; o.sill=d.sill;
+}));
+ed.kind.querySelectorAll('button').forEach(b=>b.onclick=()=>editOpen(o=>{
+  const k=b.dataset.v; if(o.kind===k) return;
+  if(k==='floor'){ o.h=Math.min(MAX_TOP,o.h+o.sill); o.sill=0; }
+  else { o.sill=DEF.window.sill; o.h=Math.min(o.h,MAX_TOP-o.sill); }
+  o.kind=k;
+}));
+ed.w.addEventListener('change',()=>editOpen(o=>{o.w=ed.w.value;}));
+ed.h.addEventListener('change',()=>editOpen(o=>{o.h=ed.h.value;}));
+ed.sill.addEventListener('change',()=>editOpen(o=>{
+  const top=o.sill+o.h; o.sill=+ed.sill.value; if(o.sill+o.h>MAX_TOP) o.h=MAX_TOP-o.sill; void top;
+}));
+ed.off.addEventListener('input',()=>editOpen(o=>{o.off=ed.off.value;}));
+ed.offN.addEventListener('change',()=>editOpen(o=>{o.off=ed.offN.value;}));
+$('edCenter').onclick=()=>editOpen(o=>{o.off=0;});
+$('edDel').onclick=()=>{ delete floors[cur].open[sel]; sel=null; update(); };
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&sel){ sel=null; update(); }
+  if((e.key==='Delete')&&sel&&!/INPUT/.test(document.activeElement.tagName)){ delete floors[cur].open[sel]; sel=null; update(); }
+});
+
+// ---------- Пример и очистка ----------
+$('example').onclick=()=>openWizard();
+$('clear').onclick=()=>{ floors[cur]=newFloor(); sel=null; update(); };
+priceEl.addEventListener('input',()=>{calc();save();});
+mountEl.addEventListener('input',()=>{calc();save();});
+$('terPrice').addEventListener('input',()=>{calc();save();});
+
+// ---------- Лестницы ----------
+// Лестница занимает одну ячейку: П-образная, два марша с площадкой у дальней стены.
+// open — сторона ячейки, через которую на лестницу входят на нижнем этаже и выходят на верхнем.
+const DIRS={n:[0,-1],s:[0,1],e:[1,0],w:[-1,0]};
+function stairCells(st){ return [[st.x,st.y]]; }
+function stairBands(f){
+  if(!floors[f]) return [];
+  const out=[];
+  (floors[f].stairs||[]).forEach(st=>{
+    if(!st.open) return;
+    if(!(has(f,st.x,st.y)&&has(f+1,st.x,st.y))) return;
+    const m=T/2;
+    out.push({cells:[key(st.x,st.y)],open:st.open,turn:st.turn||1,x0:st.x*S+m,x1:(st.x+1)*S-m,z0:st.y*S+m,z1:(st.y+1)*S-m});
+  });
+  return out;
+}
+// прямоугольник в координатах лестницы: u — от входа вглубь, v — поперёк
+function stairRect(b,u0,u1,v0,v1){
+  const w=b.x1-b.x0;
+  if(b.turn<0){ [v0,v1]=[w-v1,w-v0]; }
+  let p;
+  switch(b.open){
+    case 's': p=[b.x0+v0,b.x0+v1,b.z1-u1,b.z1-u0]; break;
+    case 'n': p=[b.x1-v1,b.x1-v0,b.z0+u0,b.z0+u1]; break;
+    case 'e': p=[b.x1-u1,b.x1-u0,b.z0+v0,b.z0+v1]; break;
+    default:  p=[b.x0+u0,b.x0+u1,b.z1-v1,b.z1-v0];
+  }
+  return {x0:p[0],x1:p[1],z0:p[2],z1:p[3]};
+}
+const ST_LAND=0.9; // глубина площадки, м
+function drawStair(b,hole,cv){
+  const g=el('g',{'pointer-events':'none'},plan);
+  const P=v=>px(v/S);
+  const R=r=>({x:P(r.x0),y:P(r.z0),width:P(r.x1)-P(r.x0),height:P(r.z1)-P(r.z0)});
+  const all=R(b);
+  if(hole){
+    el('rect',Object.assign({},all,{fill:'none',stroke:cv('--wall'),'stroke-width':1.2,'stroke-dasharray':'4 3'}),g);
+    el('line',{x1:all.x,y1:all.y,x2:all.x+all.width,y2:all.y+all.height,stroke:cv('--open'),'stroke-width':1},g);
+    el('line',{x1:all.x+all.width,y1:all.y,x2:all.x,y2:all.y+all.height,stroke:cv('--open'),'stroke-width':1},g);
+    return;
+  }
+  el('rect',Object.assign({},all,{fill:cv('--card'),stroke:cv('--wall'),'stroke-width':1.2}),g);
+  const w=b.x1-b.x0, D=w-ST_LAND, n=8;
+  [[0,w/2],[w/2,w]].forEach(([v0,v1])=>{
+    for(let i=1;i<n;i++){ const r=stairRect(b,D*i/n,D*i/n,v0,v1); el('line',{x1:P(r.x0),y1:P(r.z0),x2:P(r.x1),y2:P(r.z1),stroke:cv('--open'),'stroke-width':.8},g); }
+    const r=stairRect(b,0,D,v0,v1); el('rect',Object.assign({},R(r),{fill:'none',stroke:cv('--open'),'stroke-width':.8}),g);
+  });
+  // стрелка: вверх по первому маршу, разворот, обратно по второму
+  const c=(u,v)=>{ const r=stairRect(b,u,u,v,v); return [P(r.x0),P(r.z0)]; };
+  const pts=[c(0.15,w/4),c(D+ST_LAND/2,w/4),c(D+ST_LAND/2,3*w/4),c(0.35,3*w/4)];
+  el('polyline',{points:pts.map(p=>p.join(',')).join(' '),fill:'none',stroke:cv('--accent'),'stroke-width':1.4},g);
+  const a=pts[2], e=pts[3], d=[Math.sign(e[0]-a[0]),Math.sign(e[1]-a[1])], q=[-d[1],d[0]];
+  el('path',{d:`M${e[0]+d[0]*4} ${e[1]+d[1]*4} L${e[0]+q[0]*3.5} ${e[1]+q[1]*3.5} L${e[0]-q[0]*3.5} ${e[1]-q[1]*3.5}Z`,fill:cv('--accent')},g);
+}
+function buildStair3d(b,wy0,mat){
+  const w=b.x1-b.x0, D=w-ST_LAND, n=8, rise=H/(2*n), L=D/n;
+  const put=(u0,u1,v0,v1,y1)=>{ const r=stairRect(b,u0,u1,v0,v1); box(r.x0,r.x1,wy0,y1,r.z0,r.z1,mat.door,mat.side); };
+  for(let i=0;i<n;i++) put(i*L,(i+1)*L,0,w/2,wy0+(i+1)*rise);          // первый марш
+  put(D,w,0,w,wy0+n*rise);                                              // площадка
+  for(let j=0;j<n;j++) put(D-(j+1)*L,D-j*L,w/2,w,wy0+(n+j+1)*rise);     // второй марш
+}
+
+// ---------- Генератор планировок ----------
+// ===== Генератор планировок =====
+const GN=N, VG=20;
+const RT={
+  living:{n:'Кухня-гостиная',win:1}, hall:{n:'Коридор'}, prih:{n:'Прихожая'}, porch:{n:'Крыльцо',out:1}, stair:{n:'Холл'}, corr:{n:'Холл',merge:1},
+  master:{n:'Мастер-спальня',win:1}, bed:{n:'Спальня',win:1}, kids:{n:'Детская',win:1}, guest:{n:'Гостевая',win:1},
+  cab:{n:'Кабинет',win:1}, bath:{n:'Санузел'}, ensuite:{n:'Санузел'}, ward:{n:'Гардероб'}, tech:{n:'Тех. помещение'},
+  kitchen:{n:'Кухня',win:1}, pantry:{n:'Кладовая'}, laundry:{n:'Постирочная'}, hobby:{n:'Хобби-комната',win:1},
+  terrace:{n:'Терраса',out:1}, balcony:{n:'Балкон',out:1}, veranda:{n:'Летняя веранда',out:1},
+  office:{n:'Open space',win:1}, prih_:{n:''}, meet:{n:'Переговорная',win:1}, cafe:{n:'Зал',win:1}, shop:{n:'Торговый зал',win:1},
+  storage:{n:'Склад'}, staff:{n:'Персонал'}, tour:{n:'Студия',win:1},
+  sauna:{n:'Сауна'}, pred:{n:'Предбанник'}, shower:{n:'Душевая'},
+};
+const HUBS=['hall','stair','prih'];
+// предельный размер помещений при достройке пятна, ячеек
+const CAP={tech:2,laundry:2,pantry:2,bath:2,ensuite:2,ward:2,prih:2,sauna:1,pred:2,shower:1,stair:2,hall:4,porch:2,master:5,living:13,storage:3,staff:2};
+const capOK=r=>!(r.t in CAP)||r.cells.length<CAP[r.t];
+const ZONE={living:'day',kitchen:'day',tour:'day',office:'day',cafe:'day',shop:'day',
+  master:'night',bed:'night',kids:'night',guest:'night',cab:'night',hobby:'night',
+  bath:'wet',ensuite:'wet',laundry:'wet',tech:'wet',pantry:'wet',ward:'wet',sauna:'wet',pred:'wet',shower:'wet',
+  hall:'hub',stair:'hub',prih:'hub'};
+function rng(seed){ let s=(seed>>>0)||1; return ()=>{ s^=s<<13; s^=s>>>17; s^=s<<5; return (s>>>0)/4294967296; }; }
+const K=(x,y)=>x+','+y;
+const D4=[[1,0],[-1,0],[0,1],[0,-1]];
+
+function createFloor(R,opt){
+  const occ=new Map(), rooms=[];
+  const inMask=(x,y,sp)=>x>=0&&y>=0&&x<VG&&y<VG&&(!opt.mask||(sp&&RT[sp.t].out)||opt.mask.has(K(x,y)));
+  function add(spec,cells,parent){
+    if(RT[spec.t].merge&&parent!=null){ cells.forEach(c=>{rooms[parent].cells.push(c); occ.set(K(...c),parent);}); return parent; }
+    const id=rooms.length;
+    rooms.push({t:spec.t,name:spec.name||RT[spec.t].n,cells:cells.slice(),parent,out:!!RT[spec.t].out});
+    cells.forEach(c=>occ.set(K(...c),id));
+    return id;
+  }
+  function bbox(){ let a=1e9,b=1e9,c=-1e9,d=-1e9; (opt.bboxCells||[]).concat([...occ.keys()].map(k=>k.split(',').map(Number))).forEach(([x,y])=>{a=Math.min(a,x);b=Math.min(b,y);c=Math.max(c,x);d=Math.max(d,y);}); return [a,b,c,d]; }
+  function freeEdges(r,skip){
+    let free=0;
+    r.cells.forEach(([x,y])=>D4.forEach(([dx,dy])=>{ const k=K(x+dx,y+dy); if(skip&&skip.has(k)) return; const o=occ.get(k); if(o===undefined||rooms[o].out) free++; }));
+    return free;
+  }
+  function findBest(spec,jit){
+    const [bx0,by0,bx1,by1]=bbox();
+    let best=null;
+    spec.shapes.forEach(([sw,sh])=>[[sw,sh],[sh,sw]].forEach(([w,h],oi)=>{
+      if(oi===1&&sw===sh) return;
+      for(let y=0;y<=VG-h;y++)for(let x=0;x<=VG-w;x++){
+        const cells=[]; let ok=true;
+        for(let j=0;j<h&&ok;j++)for(let i=0;i<w;i++){ const cx=x+i,cy=y+j; if(occ.has(K(cx,cy))||!inMask(cx,cy,spec)){ok=false;break;} cells.push([cx,cy]); }
+        if(!ok) continue;
+        if(RT[spec.t].out&&opt.target&&cells.some(c=>opt.target.has(K(...c)))) continue;
+        let contact=0; const nb=new Map();
+        cells.forEach(([cx,cy])=>D4.forEach(([dx,dy])=>{
+          const id=occ.get(K(cx+dx,cy+dy)); if(id===undefined) return;
+          if(!rooms[id].out) contact++;
+          nb.set(id,(nb.get(id)||0)+1);
+        }));
+        let par=null, pr=99;
+        nb.forEach((_,id)=>{ const p=spec.parents.indexOf(rooms[id].t); if(p>=0&&p<pr){pr=p;par=id;} });
+        if(par===null) continue;
+        if(!RT[spec.t].out){
+          const cs=new Set(cells.map(c=>K(...c))); let blocked=false;
+          nb.forEach((_,id)=>{
+            if(blocked) return;
+            const r=rooms[id];
+            if(r.out){ let fr=0; r.cells.forEach(([x,y])=>D4.forEach(([dx,dy])=>{ const k=K(x+dx,y+dy); if(!cs.has(k)&&!occ.has(k)) fr++; })); if(fr<2) blocked=true; return; }
+            const hub=(opt.protectHall&&(r.t==='hall'||r.t==='prih')&&spec.t!=='corr'&&spec.t!=='porch');
+            if(!RT[r.t].win&&!hub) return;
+            if(freeEdges(r,cs)<(hub?(r.t==='prih'?1:2):(id===opt.rootId?3:1))) blocked=true;
+          });
+          if(blocked) continue;
+        } else if(contact>3) continue;
+        const nbx0=Math.min(bx0,x),nby0=Math.min(by0,y),nbx1=Math.max(bx1,x+w-1),nby1=Math.max(by1,y+h-1);
+        const W=nbx1-nbx0+1,H=nby1-nby0+1;
+        if(W>GN||H>GN) continue;
+        const grow=W*H-(bx1-bx0+1)*(by1-by0+1);
+        const hubUse=[...nb].reduce((a,[id,n])=>a+(HUBS.includes(rooms[id].t)&&spec.t!=='corr'?Math.max(0,n-1):0),0);
+        let tgt=0; if(opt.target&&!RT[spec.t].out) cells.forEach(c=>{ tgt+=opt.target.has(K(...c))?1:-0.6; });
+        if(opt.rect) cells.forEach(c=>{ tgt+=opt.rect.has(K(...c))?(RT[spec.t].out?0.4:1.4):(RT[spec.t].out?0:-2.2); });
+        // обязательные правила соседства
+        let bad=false;
+        nb.forEach((n,id)=>{ const t2=rooms[id].t;
+          if(spec.t==='kids'&&t2==='master') bad=true;           // детская не рядом с мастер-спальней
+          if(spec.t==='master'&&t2==='kids') bad=true;
+          if((spec.t==='tech'||spec.t==='laundry')&&ZONE[t2]==='night') bad=true; // техпомещение не в жилой зоне
+          if(ZONE[spec.t]==='night'&&(t2==='tech'||t2==='laundry')) bad=true;
+        });
+        // коридор не идёт вплотную вдоль другого коридора — только стыкуется торцом
+        if(spec.t==='hall'){ let along=0; nb.forEach((n,id)=>{ if(rooms[id].t==='hall'||rooms[id].t==='lobby') along=Math.max(along,n); }); if(along>1) bad=true; }
+        if(bad) continue;
+        let zs=0; const zt=ZONE[spec.t];
+        nb.forEach((n,id)=>{ const t2=rooms[id].t, z2=ZONE[t2];
+          if(zt==='night'&&z2==='night'&&spec.t!=='master'&&t2!=='master') zs+=1.0*n;
+          if((spec.t==='bed'||spec.t==='kids')&&t2==='master') zs-=3*n;
+          if(zt==='night'&&z2==='day') zs-=1.6*n;
+          if(zt==='wet'&&z2==='wet') zs+=1.6*n;
+          if(zt==='wet'&&(t2==='kitchen'||t2==='living')) zs+=0.3*n;
+          if((spec.t==='terrace'||spec.t==='veranda')&&z2==='day') zs+=1.2*n;
+          if((spec.t==='terrace'||spec.t==='veranda')&&(t2==='prih'||t2==='porch')) zs-=2*n;
+          if(spec.t==='porch') zs+=1.0*n;
+          if(spec.t==='prih'&&z2==='night') zs-=1.0*n;
+          if(spec.t==='bath'&&t2==='kids') zs+=2.0*n;              // санузел рядом с детской
+          if(spec.t==='bath'&&t2==='bed') zs+=0.8*n;
+          if(zt==='night'&&(t2==='prih'||t2==='porch'||t2==='kitchen')) zs-=1.5*n; // спальни подальше от входа и кухни
+        });
+        if(spec.t==='kids'){ // окна детской — на солнечную (южную, нижнюю на плане) сторону
+          cells.forEach(([cx,cy])=>{ if(!occ.has(K(cx,cy+1))&&!cells.some(c=>c[0]===cx&&c[1]===cy+1)) zs+=1.0; });
+        }
+        if(zt==='night'&&opt.entryCells){ let d=99; cells.forEach(([cx,cy])=>opt.entryCells.forEach(([ex,ey])=>{ d=Math.min(d,Math.abs(cx-ex)+Math.abs(cy-ey)); })); zs+=0.35*Math.min(d,6); }
+        if(spec.t==='bed'||spec.t==='kids'){ // детские и спальни — на другой стороне дома от мастер-спальни
+          const m=rooms.find(r=>r.t==='master');
+          if(m){ let d=99; cells.forEach(([cx,cy])=>m.cells.forEach(([mx,my])=>{ d=Math.min(d,Math.abs(cx-mx)+Math.abs(cy-my)); })); zs+=0.9*Math.min(d,7); }
+        }
+        if(spec.t==='terrace'&&opt.entryCells){ // терраса подальше от входа
+          let dmin=99; cells.forEach(([cx,cy])=>opt.entryCells.forEach(([ex,ey])=>{ dmin=Math.min(dmin,Math.abs(cx-ex)+Math.abs(cy-ey)); })); zs+=Math.min(dmin,6)*0.6;
+        }
+        const sc=2.0*zs+(RT[spec.t].out?0:2.2*contact)-2.0*hubUse-1.0*grow-pr*2.5-Math.max(0,Math.abs(W-H)-2)*1.5+4*tgt+R()*jit;
+        if(!best||sc>best.sc) best={sc,cells,par};
+      }
+    }));
+    return best;
+  }
+  function place(spec,jit){
+    if(!rooms.length){
+      const [w,h]=spec.shapes[Math.floor(R()*spec.shapes.length)];
+      let [ww,hh]=R()<.5?[w,h]:[h,w];
+      let ox=Math.floor(VG/2-ww/2), oy=Math.floor(VG/2-hh/2);
+      const RM=opt.mask||opt.rect;
+      if(RM){ // корень — у края пятна, лучше в углу
+        const cand=[];
+        [[ww,hh],[hh,ww]].forEach(([w2,h2])=>{ for(let y=0;y<VG;y++)for(let x=0;x<VG;x++){
+          let ok=true, edges=0;
+          for(let j=0;j<h2&&ok;j++)for(let i=0;i<w2;i++) if(!RM.has(K(x+i,y+j))){ok=false;break;}
+          if(!ok) continue;
+          if(!RM.has(K(x-1,y))) edges++; if(!RM.has(K(x+w2,y))) edges++;
+          if(!RM.has(K(x,y-1))) edges++; if(!RM.has(K(x,y+h2))) edges++;
+          if(edges) cand.push([x,y,w2,h2,edges]);
+        }});
+        if(!cand.length) return false;
+        const pool=cand.filter(c=>c[4]>=2).length?cand.filter(c=>c[4]>=2):cand;
+        const pick=pool[Math.floor(R()*pool.length)]; [ox,oy,ww,hh]=pick;
+      }
+      const cells=[];
+      for(let y=0;y<hh;y++)for(let x=0;x<ww;x++) cells.push([ox+x,oy+y]);
+      opt.rootId=add(spec,cells,null); return true;
+    }
+    let best=findBest(spec,jit), ext=0;
+    while(!best&&!RT[spec.t].out&&ext<(opt.maxExt??1)&&spec.parents.some(p=>HUBS.includes(p))){
+      const hubT=rooms.some(r=>r.t==='hall')?'hall':'stair';
+      const hubR=rooms.find(r=>r.t===hubT); if(hubR&&hubR.cells.length>=(hubT==='hall'?(opt.maxExt>2?8:4):5)) break;
+      const cb=findBest({t:'corr',shapes:[[1,1]],parents:[hubT]},jit);
+      if(!cb) break;
+      add({t:'corr'},cb.cells,cb.par); ext++; best=findBest(spec,jit);
+    }
+    if(!best) return !!spec.opt;
+    add(spec,best.cells,best.par);
+    if(spec.t==='prih') opt.entryCells=best.cells;
+    return true;
+  }
+  function windowsOK(){
+    const open=r=>r.cells.some(([x,y])=>D4.some(([dx,dy])=>!occ.has(K(x+dx,y+dy))));
+    return rooms.every(r=>(!RT[r.t].win||freeEdges(r)>0)&&(!r.out||open(r)));
+  }
+  return {rooms,occ,add,place,windowsOK,freeEdges};
+}
+
+const minArea=l=>l.filter(s=>!RT[s.t].out).reduce((a,s)=>a+Math.min(...s.shapes.map(([w,h])=>w*h)),0);
+// прямоугольное пятно дома: площадь от A до A+slack, пропорции не длиннее 2:1
+function pickRect(R,A,slack,maxW,maxH){
+  const c=[];
+  for(let w=2;w<=(maxW||GN);w++)for(let h=2;h<=(maxH||GN);h++){
+    const ar=w*h; if(ar<A||ar>A+slack) continue;
+    if(Math.max(w,h)/Math.min(w,h)>2.01) continue;
+    c.push([w,h]);
+  }
+  if(!c.length) return slack<12?pickRect(R,A,slack+2,maxW,maxH):null;
+  const [w,h]=c[Math.floor(R()*c.length)];
+  const x0=Math.floor(VG/2-w/2), y0=Math.floor(VG/2-h/2), m=new Set();
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++) m.add(K(x0+x,y0+y));
+  return {mask:m,x0,y0,w,h};
+}
+// нельзя: детская рядом с мастер-спальней, техпомещение рядом со спальнями
+const NIGHT_T=['master','bed','kids','guest','cab','hobby'];
+function forbiddenNear(f,cell,t){
+  const [x,y]=cell; let bad=false;
+  D4.forEach(([dx,dy])=>{ const id=f.occ.get(K(x+dx,y+dy)); if(id===undefined) return; const t2=f.rooms[id].t;
+    if((t==='kids'&&t2==='master')||(t==='master'&&t2==='kids')) bad=true;
+    if(NIGHT_T.includes(t)&&(t2==='tech'||t2==='laundry')) bad=true;
+    if((t==='tech'||t==='laundry')&&NIGHT_T.includes(t2)) bad=true; });
+  return bad;
+}
+// оставшиеся клетки пятна присоединяем к соседним помещениям
+const MERGE_PREF=['living','kitchen','tour','office','cafe','shop','bed','kids','guest','master','cab','hobby','hall','laundry','pantry','ward','storage','tech','stair','bath','ensuite','prih'];
+function mergeLeft(f,cells,allowOut){
+  let left=[...cells].filter(k=>!f.occ.has(k)), guard=0;
+  while(left.length&&guard++<30){
+    let prog=false;
+    left.forEach(k=>{
+      if(f.occ.has(k)) return;
+      const [x,y]=k.split(',').map(Number); let best=null,bp=99;
+      D4.forEach(([dx,dy])=>{ const id=f.occ.get(K(x+dx,y+dy)); if(id===undefined) return; const r=f.rooms[id];
+        if(!r.out&&(!capOK(r)||forbiddenNear(f,[x,y],r.t))) return;
+        let p=r.out?(allowOut&&capOK(r)?-1:99):MERGE_PREF.indexOf(r.t); if(p<0&&!r.out) p=50; if(p<bp){bp=p;best=id;} });
+      const occN=D4.filter(([dx,dy])=>f.occ.has(K(x+dx,y+dy))).length;
+      // не закрываем последнее окно соседней комнаты
+      const blocksWin=D4.some(([dx,dy])=>{ const j=f.occ.get(K(x+dx,y+dy)); if(j===undefined) return false; const r=f.rooms[j]; if(!RT[r.t].win) return false;
+        let fr=0; r.cells.forEach(([cx,cy])=>D4.forEach(([ex,ey])=>{ const kk=K(cx+ex,cy+ey); if(kk===k) return; const o=f.occ.get(kk); if(o===undefined||f.rooms[o].out) fr++; })); return fr===0; });
+      if(blocksWin) return;
+      if(best!==null&&bp<99&&occN>=2){ f.rooms[best].cells.push([x,y]); f.occ.set(k,best); prog=true; }
+    });
+    left=left.filter(k=>!f.occ.has(k));
+    if(!prog) break;
+  }
+  return left.length;
+}
+// форма: без «торчащих» ячеек (у каждой ячейки не меньше двух соседей внутри дома),
+// пропорции не вытянутые, контур не глухой прямоугольник
+function shapeOK(f,strict){
+  const cells=new Set(); f.rooms.forEach(r=>{ if(!r.out) r.cells.forEach(c=>cells.add(K(...c))); });
+  let a=1e9,b=1e9,c=-1e9,d=-1e9;
+  for(const k of cells){
+    const [x,y]=k.split(',').map(Number);
+    if(cells.size>3&&D4.filter(([dx,dy])=>cells.has(K(x+dx,y+dy))).length<2) return false;
+    a=Math.min(a,x);b=Math.min(b,y);c=Math.max(c,x);d=Math.max(d,y);
+  }
+  const w=c-a+1,h=d-b+1, fill=cells.size/(w*h);
+  if(Math.max(w,h)/Math.min(w,h)>2.2) return false;
+  if(strict&&cells.size>=14&&fill>0.97) return false;   // не глухая коробка
+  if(fill<0.62) return false;
+  return true;
+}
+// ===== Силуэт дома =====
+const cellsOf=f=>{ const c=new Set(); f.rooms.forEach(r=>{ if(!r.out) r.cells.forEach(q=>c.add(K(...q))); }); return c; };
+// ячейка входит хотя бы в один квадрат 2×2 целиком внутри дома — нет «кишок» и торчащих ячеек
+function covered(cs,x,y){
+  for(const [ox,oy] of [[0,0],[-1,0],[0,-1],[-1,-1]]){
+    let ok=true; for(let j=0;j<2&&ok;j++)for(let i=0;i<2;i++) if(!cs.has(K(x+ox+i,y+oy+j))){ok=false;break;}
+    if(ok) return true;
+  }
+  return false;
+}
+// число углов контура: прямоугольник 4, Г 6, Т/П/Z 8, крест 12
+function corners(cs){
+  let n=0; const pts=new Set();
+  cs.forEach(k=>{ const [x,y]=k.split(',').map(Number); [[0,0],[1,0],[0,1],[1,1]].forEach(([dx,dy])=>pts.add(K(x+dx,y+dy))); });
+  pts.forEach(k=>{ const [x,y]=k.split(',').map(Number);
+    const a=cs.has(K(x-1,y-1)),b=cs.has(K(x,y-1)),c=cs.has(K(x-1,y)),d=cs.has(K(x,y));
+    const m=a+b+c+d; if(m===1||m===3) n++; else if(m===2&&a===d) n+=2; });
+  return n;
+}
+// достраиваем контур: торчащие ячейки дополняем до квадрата 2×2, одиночные «выкусы» закрываем
+function repairShape(f,limitMask,budget){
+  let added=0;
+  for(let it=0;it<20;it++){
+    const cs=cellsOf(f); let changed=false;
+    // одиночные выкусы: пустая клетка с 3–4 соседями-ячейками
+    let a=1e9,b=1e9,c=-1e9,d=-1e9; cs.forEach(k=>{const [x,y]=k.split(',').map(Number);a=Math.min(a,x);b=Math.min(b,y);c=Math.max(c,x);d=Math.max(d,y);});
+    for(let y=b;y<=d;y++)for(let x=a;x<=c;x++){
+      const k=K(x,y); if(f.occ.has(k)) continue;
+      if(D4.filter(([dx,dy])=>cs.has(K(x+dx,y+dy))).length>=3){
+        if(limitMask&&!limitMask.has(k)) continue;
+        if(!fillCell(f,[x,y])) return false; added++; changed=true;
+      }
+    }
+    const cs2=cellsOf(f);
+    for(const k of cs2){
+      const [x,y]=k.split(',').map(Number);
+      if(covered(cs2,x,y)) continue;
+      // выбираем квадрат 2×2 с наименьшим числом недостающих свободных клеток
+      let best=null;
+      for(const [ox,oy] of [[0,0],[-1,0],[0,-1],[-1,-1]]){
+        const miss=[]; let ok=true;
+        for(let j=0;j<2;j++)for(let i=0;i<2;i++){ const q=[x+ox+i,y+oy+j], qk=K(...q);
+          if(cs2.has(qk)) continue; if(f.occ.has(qk)||(limitMask&&!limitMask.has(qk))){ok=false;} else miss.push(q); }
+        if(ok&&(!best||miss.length<best.length)) best=miss;
+      }
+      if(!best) return false;
+      for(const q of best){ if(!fillCell(f,q)) return false; added++; }
+      changed=true; break;
+    }
+    if(added>budget) return false;
+    if(!changed) return true;
+  }
+  return false;
+}
+const FILL_PREF=['living','kitchen','bed','kids','guest','master','cab','hobby','hall','stair','tech','laundry','pantry','ward','bath','ensuite','prih','tour','office','cafe','shop','storage','staff'];
+function fillCell(f,[x,y]){
+  let best=null,bp=99;
+  D4.forEach(([dx,dy])=>{ const id=f.occ.get(K(x+dx,y+dy)); if(id===undefined) return; const r=f.rooms[id];
+    if(r.out||!capOK(r)||forbiddenNear(f,[x,y],r.t)) return; const p=FILL_PREF.indexOf(r.t); if(p>=0&&p<bp){bp=p;best=id;} });
+  if(best===null) return false;
+  f.rooms[best].cells.push([x,y]); f.occ.set(K(x,y),best); return true;
+}
+function silhouetteOK(f,small){
+  const cs=cellsOf(f);
+  for(const k of cs){ const [x,y]=k.split(',').map(Number); if(!covered(cs,x,y)) return false; }
+  const n=corners(cs);
+  if(n<6||n>(small?10:14)) return false;   // не коробка и не хаос
+  let a=1e9,b=1e9,c=-1e9,d=-1e9; cs.forEach(k=>{const [x,y]=k.split(',').map(Number);a=Math.min(a,x);b=Math.min(b,y);c=Math.max(c,x);d=Math.max(d,y);});
+  const w=c-a+1,h=d-b+1;
+  if(Math.max(w,h)/Math.min(w,h)>2) return false;
+  if(cs.size/(w*h)<0.6) return false;
+  // терраса держится за кухню-гостиную минимум двумя рёбрами
+  const ter=f.rooms.filter(r=>r.t==='terrace'), liv=f.rooms.findIndex(r=>r.t==='living');
+  for(const t of ter){ let e=0; t.cells.forEach(([x,y])=>D4.forEach(([dx,dy])=>{ if(f.occ.get(K(x+dx,y+dy))===liv) e++; })); if(e<2) return false; }
+  return true;
+}
+// мягкая оценка планировки: чем выше — тем лучше
+function layoutScore(f){
+  const cs=cellsOf(f); let a=1e9,b=1e9,c=-1e9,d=-1e9,sx=0,sy=0;
+  cs.forEach(k=>{const [x,y]=k.split(',').map(Number);a=Math.min(a,x);b=Math.min(b,y);c=Math.max(c,x);d=Math.max(d,y);sx+=x+.5;sy+=y+.5;});
+  const cx=sx/cs.size, cy=sy/cs.size;
+  const cen=r=>{ let X=0,Y=0; r.cells.forEach(([x,y])=>{X+=x+.5;Y+=y+.5;}); return [X/r.cells.length,Y/r.cells.length]; };
+  const dist=(p,q)=>Math.hypot(p[0]-q[0],p[1]-q[1]);
+  let sc=0;
+  const prih=f.rooms.find(r=>r.t==='prih'), liv=f.rooms.find(r=>r.t==='living'||r.t==='tour'), m=f.rooms.find(r=>r.t==='master');
+  if(prih) sc+=Math.min(dist(cen(prih),[cx,cy]),4)*1.0;                 // вход сбоку, не в центре
+  if(liv) sc-=dist(cen(liv),[cx,cy])*0.4;                                 // общая зона ближе к центру
+  if(m) f.rooms.filter(r=>r.t==='kids'||r.t==='bed').forEach(r=>{ sc+=Math.min(dist(cen(r),cen(m)),6)*0.5; });
+  // мокрые зоны рядом
+  const wet=['bath','ensuite','tech','laundry','sauna','shower','pred','kitchen'];
+  f.rooms.forEach((r,i)=>{ if(!wet.includes(r.t)) return; r.cells.forEach(([x,y])=>D4.forEach(([dx,dy])=>{ const j=f.occ.get(K(x+dx,y+dy)); if(j!==undefined&&j!==i&&wet.includes(f.rooms[j].t)) sc+=0.3; })); });
+  const n=corners(cs); if(n===8) sc+=2; if(n===6) sc+=1;                  // Т/П/Z-силуэт ритмичнее Г
+  sc-=Math.abs(cs.size/((c-a+1)*(d-b+1))-0.8)*6;
+  return sc;
+}
+function entryOK(f,t){
+  const e=f.rooms.find(r=>r.t===t)||f.rooms.find(r=>r.t==='stair');
+  return !!e&&e.cells.some(([x,y])=>D4.some(([dx,dy])=>{const o=f.occ.get(K(x+dx,y+dy)); return o===undefined||f.rooms[o].out;}));
+}
+function generateLayout(prog,seed){
+  const R=rng(seed*2654435761+12345);
+  const fixShapes=l=>l.map(s=>Object.assign({},s,{shapes:[s.shapes[Math.floor(R()*s.shapes.length)]]}));
+  const prog0=prog;
+  for(let a=0;a<6;a++){
+    const jit=2+R()*6;
+    // на каждую попытку фиксируем размеры помещений — так пятно дома считается точно
+    prog=Object.assign({},prog0,{f1:fixShapes(prog0.f1),f2:prog0.f2?fixShapes(prog0.f2):null});
+    if(!prog.f2){
+      const rc=pickRect(R,minArea(prog.f1)+1,2);
+      const f=createFloor(R,{protectHall:true,rect:rc?rc.mask:null,maxExt:prog.maxExt??2});
+      if(!prog.f1.every(s=>f.place(s,jit))) continue;
+      if(rc) mergeLeft(f,rc.mask,true);
+      if(!f.windowsOK()||!entryOK(f,prog.entry)) continue;
+      if(prog.house){ if(!repairShape(f,null,8)||!silhouetteOK(f,minArea(prog.f1)<=14)) continue; if(!f.windowsOK()) continue; }
+      const L1=finish([f],prog); if(L1) L1.score=prog.house?layoutScore(f):0; return L1;
+    }
+    // 2 этажа: спальный этаж в прямоугольнике, первый этаж — тот же прямоугольник, иногда шире
+    const rc2=pickRect(R,minArea(prog.f2)+1,2,8,8);
+    if(!rc2) return null;
+    const f2=createFloor(R,{rect:rc2.mask,maxExt:1});
+    if(!prog.f2.filter(s=>!RT[s.t].out).every(s=>f2.place(s,jit))) continue;
+    mergeLeft(f2,rc2.mask,false);
+    prog.f2.filter(s=>RT[s.t].out).forEach(s=>f2.place(s,jit));
+    if(!f2.windowsOK()) continue;
+    const st=f2.rooms.find(r=>r.t==='stair');
+    const target=new Set(); f2.rooms.forEach(r=>r.cells.forEach(c=>target.add(K(...c))));
+    // пятно первого этажа: прямоугольник, накрывающий второй этаж и балкон
+    let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9; target.forEach(k=>{const [x,y]=k.split(',').map(Number); x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x);y1=Math.max(y1,y);});
+    const grow=Math.floor(R()*3); // 0 — без изменений, 1–2 — шире на ряд
+    if(grow===1&&x1-x0+2<=GN){ if(R()<.5) x0--; else x1++; }
+    if(grow===2&&y1-y0+2<=GN){ if(R()<.5) y0--; else y1++; }
+    const mask1=new Set(); for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++) mask1.add(K(x,y));
+    const f1=createFloor(R,{protectHall:false,target,rect:mask1,bboxCells:[[x0,y0],[x1,y1]]});
+    const sc0=st.cells[0], land=st.cells.find(c=>Math.abs(c[0]-sc0[0])+Math.abs(c[1]-sc0[1])===1);
+    if(!land) continue;
+    f1.add({t:'stair'},[sc0.slice(),land.slice()],null);
+    const stairMeta={x:sc0[0],y:sc0[1],open:land[0]>sc0[0]?'e':land[0]<sc0[0]?'w':land[1]>sc0[1]?'s':'n'};
+    if(!prog.f1.filter(s=>s.t!=='stair').every(s=>f1.place(s,jit))) continue;
+    // непокрытые клетки пятна — новые помещения первого этажа (гостевая, хобби, постирочная, кладовая)
+    let left=[...target].filter(k=>!f1.occ.has(k)), guard=0;
+    const ppref=['stair','hall','prih','living','kitchen','cab','guest','hobby'];
+    const hubOf=cells=>{ let r=null; cells.forEach(([x,y])=>D4.forEach(([dx,dy])=>{ const id=f1.occ.get(K(x+dx,y+dy)); if(id!==undefined&&['stair','hall','prih'].includes(f1.rooms[id].t)&&r===null) r=id; })); return r; };
+    const parentOf=cells=>{ let best=null,bp=99; cells.forEach(([x,y])=>D4.forEach(([dx,dy])=>{ const id=f1.occ.get(K(x+dx,y+dy)); if(id===undefined||f1.rooms[id].out) return; const p=ppref.indexOf(f1.rooms[id].t); if(p<0) return; if(p<bp){bp=p;best=id;} })); return best; };
+    while(left.length&&guard++<40){
+      let progress=false;
+      for(const k of left){
+        if(f1.occ.has(k)) continue;
+        const c=k.split(',').map(Number);
+        if(parentOf([c])===null) continue;
+        const mate=D4.map(([dx,dy])=>[c[0]+dx,c[1]+dy]).find(n=>target.has(K(...n))&&!f1.occ.has(K(...n)));
+        const cells=mate?[c,mate]:[c];
+        const ext=cells.some(([x,y])=>D4.some(([dx,dy])=>!mask1.has(K(x+dx,y+dy))));
+        const has=t=>f1.rooms.some(r=>r.t===t);
+        if((has('guest')&&has('hobby'))||(cells.length===1&&has('laundry'))){
+          const mp=['living','kitchen','guest','hobby','cab','laundry','pantry','stair'];
+          let mid=null,bp=99;
+          cells.forEach(([x,y])=>D4.forEach(([dx,dy])=>{ const id=f1.occ.get(K(x+dx,y+dy)); if(id===undefined||f1.rooms[id].out||!capOK(f1.rooms[id])||cells.some(q=>forbiddenNear(f1,q,f1.rooms[id].t))) return; const p=mp.indexOf(f1.rooms[id].t); if(p>=0&&p<bp){bp=p;mid=id;} }));
+          if(mid!==null){ const cc=cells.length===1?cells:[c]; cc.forEach(q=>{ f1.rooms[mid].cells.push(q); f1.occ.set(K(...q),mid); }); progress=true; continue; }
+        }
+        let t;
+        const hubPar=cells.some(([x,y])=>D4.some(([dx,dy])=>{ const id=f1.occ.get(K(x+dx,y+dy)); return id!==undefined&&['stair','hall','prih'].includes(f1.rooms[id].t); }));
+        if(cells.length===2&&ext&&hubPar) t=has('guest')?'hobby':'guest';
+        else if(cells.length===2) t='pantry';
+        else t=has('laundry')||cells.some(q=>D4.some(([dx,dy])=>{const id=f1.occ.get(K(q[0]+dx,q[1]+dy)); return id!==undefined&&NIGHT_T.includes(f1.rooms[id].t);}))?'pantry':'laundry';
+        if((t==='guest'||t==='hobby')&&cells.some(q=>forbiddenNear(f1,q,t))) t='pantry';
+        f1.add({t},cells,(t==='guest'||t==='hobby')?hubOf(cells):parentOf(cells)); progress=true;
+      }
+      left=left.filter(k=>!f1.occ.has(k));
+      if(!progress) break;
+    }
+    if(left.length) continue;
+    mergeLeft(f1,mask1,true);
+    if(!f1.windowsOK()||!entryOK(f1,prog.entry)) continue;
+    if(prog.house){
+      if(!repairShape(f1,null,8)||!silhouetteOK(f1,false)||!f1.windowsOK()) continue;
+      const m1=cellsOf(f1);
+      if(!repairShape(f2,m1,6)) continue;
+      const c2=cellsOf(f2); let ok2=true; c2.forEach(k=>{ const [x,y]=k.split(',').map(Number); if(!covered(c2,x,y)) ok2=false; });
+      if(!ok2||!f2.windowsOK()) continue;
+    }
+    const L2=finish([f1,f2],prog,stairMeta); if(L2) L2.score=prog.house?layoutScore(f1)+layoutScore(f2)*0.5:0; return L2;
+  }
+  return null;
+}
+function finish(fls,prog,stair){
+  let a=1e9,b=1e9,c=-1e9,d=-1e9;
+  fls.forEach(f=>f.rooms.forEach(r=>r.cells.forEach(([x,y])=>{a=Math.min(a,x);b=Math.min(b,y);c=Math.max(c,x);d=Math.max(d,y);})));
+  if(c-a+1>GN||d-b+1>GN) return null;
+  const ox=Math.floor((GN-(c-a+1))/2)-a, oy=Math.floor((GN-(d-b+1))/2)-b;
+  const lay=fls.map(f=>f.rooms.map(r=>({t:r.t,name:r.name,parent:r.parent,out:r.out,cells:r.cells.map(([x,y])=>[x+ox,y+oy])})));
+  if(stair) lay.stair={x:stair.x+ox,y:stair.y+oy,open:stair.open};
+  return lay;
+}
+function signature(lay){
+  let best=null;
+  for(let t=0;t<8;t++){
+    const tr=([x,y])=>{ if(t&4) x=-x; for(let i=0;i<(t&3);i++) [x,y]=[-y,x]; return [x,y]; };
+    let mx=1e9,my=1e9;
+    lay.forEach(f=>f.forEach(r=>r.cells.forEach(c=>{const [x,y]=tr(c); mx=Math.min(mx,x); my=Math.min(my,y);})));
+    const s=lay.map(f=>{
+      const m=new Map(); f.forEach((r,i)=>r.cells.forEach(c=>{const [x,y]=tr(c); m.set((y-my)*100+(x-mx),i);}));
+      const keys=[...m.keys()].sort((p,q)=>p-q), relab=new Map();
+      return keys.map(k=>{ const i=m.get(k); if(!relab.has(i)) relab.set(i,relab.size); return k+':'+f[i].t+relab.get(i); }).join(',');
+    }).join('|');
+    if(best===null||s<best) best=s;
+  }
+  return best;
+}
+function buildPool(prog,want=12,tries=400){
+  const seen=new Set(), out=[];
+  const t0=Date.now(), budget=prog.house?2600:1200;
+  for(let s=1;s<=tries&&(Date.now()-t0<budget||out.length===0&&Date.now()-t0<5000);s++){
+    const lay=generateLayout(prog,s); if(!lay) continue;
+    const sig=signature(lay); if(seen.has(sig)) continue;
+    seen.add(sig); out.push(lay);
+    if(!prog.house&&out.length>=want) break;
+    if(out.length>=want*3) break;
+  }
+  out.sort((p,q)=>(q.score||0)-(p.score||0));
+  return out.slice(0,want);
+}
+
+// ===== Жилой дом: композиционная схема «ядро + крылья» =====
+// Ядро: кухня-гостиная (садовая сторона) → холл-галерея (≤4 ячеек) → служебная полоса (прихожая, техпомещение, санузел…).
+// Крылья: коридор (≤4 ячеек) вдоль ядра и комнаты с наружной стороны. Мастер-спальня и детские — в разных крыльях.
+function partiHouse(o,seed){
+  const R=rng(seed*7919+17);
+  const pick=a=>a[Math.floor(R()*a.length)];
+  const shuffle=a=>{ a=a.slice(); for(let i=a.length-1;i>0;i--){ const j=Math.floor(R()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; };
+  for(let attempt=0;attempt<30;attempt++){
+    const res=o.floors===2?build2(o,R,pick,shuffle):build1(o,R,pick,shuffle);
+    if(res) return res;
+  }
+  return null;
+}
+function newPlan(){
+  const rooms=[], occ=new Map();
+  const add=(t,cells,parent,name)=>{
+    for(const c of cells){ if(occ.has(K(...c))) return -1; }
+    const id=rooms.length; rooms.push({t,name:name||RT[t].n,cells:cells.map(c=>c.slice()),parent,out:!!RT[t].out});
+    cells.forEach(c=>occ.set(K(...c),id)); return id;
+  };
+  return {rooms,occ,add};
+}
+// блоки крыла: u — 0 у коридора, 1 снаружи; v — ряд
+const UNITS={
+  suite:{h:3,cells:[['master',[[0,0],[1,0],[0,1],[1,1]]],['ward',[[0,2]]],['ensuite',[[1,2]]]]},
+  suiteNoBath:{h:3,cells:[['master',[[0,0],[1,0],[0,1],[1,1]]],['ward',[[0,2],[1,2]]]]},
+  bed:{h:2,cells:[['bed',[[0,0],[1,0],[0,1],[1,1]]]]},
+  kids:{h:2,cells:[['kids',[[0,0],[1,0],[0,1],[1,1]]]]},
+  guest:{h:2,cells:[['guest',[[0,0],[1,0],[0,1],[1,1]]]]},
+  small:{h:1,cells:[['bed',[[0,0],[1,0]]]]},
+  bath:{h:1,cells:[['bath',[[0,0],[1,0]]]]},
+  cab:{h:1,cells:[['cab',[[0,0],[1,0]]]]},
+  sauna:{h:1,cells:[['pred',[[0,0]]],['sauna',[[1,0]]]]},
+  store:{h:1,cells:[['pantry',[[0,0],[1,0]]]]},
+};
+const UNIT_NAME={master:null,ward:'Гардероб',ensuite:'Мастер-санузел',kids:'Детская',guest:'Гостевая спальня',pantry:'Кладовая'};
+// разместить крыло: side −1 слева от ядра, +1 справа; xEdge — крайняя колонка ядра; rows — ряды коридора
+function placeWing(P,units,side,xEdge,y0,hallId,flip,cap,capDir){
+  const cx=xEdge+side, uIn=cx+side, uOut=cx+2*side;
+  let y=y0; const corCells=[];
+  const total=units.reduce((a,u)=>a+UNITS[u].h,0);
+  for(let i=0;i<total;i++) corCells.push([cx,y0+i]);
+  const cor=P.add('hall',corCells,hallId,'Коридор'); if(cor<0) return false;
+  for(const u of units){
+    const U=UNITS[u]; const ids={};
+    for(const [t,cs] of U.cells){
+      const cells=cs.map(([uu,vv])=>[uu===0?uIn:uOut, y+(flip&&U.h>1?U.h-1-vv:vv)]);
+      const parent=t==='ward'?ids.master:t==='ensuite'?(ids.ward??ids.master):t==='sauna'?ids.pred:cor;
+      const name=(u==='suiteNoBath'&&t==='master')?'Спальня':(t==='bed'&&u==='small')?'Спальня':UNIT_NAME[t]||undefined;
+      const id=P.add(t,cells,parent,name); if(id<0) return false; ids[t]=id;
+    }
+    y+=U.h;
+  }
+  // торцевой блок за концом коридора (3 ячейки шириной, 2 ряда): мастер-блок или большая спальня
+  if(cap){
+    const L=total, ry=capDir<0?[y0-2,y0-1]:[y0+L,y0+L+1];
+    const near=capDir<0?ry[1]:ry[0], far=capDir<0?ry[0]:ry[1];
+    if(cap==='suite'||cap==='suiteNoBath'){
+      const m=P.add('master',[[cx,near],[uIn,near],[cx,far],[uIn,far]],cor,cap==='suiteNoBath'?'Спальня':undefined); if(m<0) return false;
+      if(cap==='suite'){ const wd=P.add('ward',[[uOut,near]],m,'Гардероб'), en=P.add('ensuite',[[uOut,far]],wd,'Мастер-санузел'); if(wd<0||en<0) return false; }
+      else if(P.add('ward',[[uOut,near],[uOut,far]],m,'Гардероб')<0) return false;
+    } else {
+      const cells=[[cx,near],[uIn,near],[uOut,near],[cx,far],[uIn,far],[uOut,far]];
+      if(P.add(cap,cells,cor,UNIT_NAME[cap]||undefined)<0) return false;
+    }
+  }
+  return true;
+}
+// служебная полоса под холлом: колонки 1×2, открываются в холл
+const BAND={
+  prih:[['prih',[[0,0],[0,1]]]],
+  tech:[['tech',[[0,0],[0,1]]]],
+  bath:[['bath',[[0,0],[0,1]]]],
+  pantry:[['pantry',[[0,0],[0,1]]]],
+  cab:[['cab',[[0,0],[0,1]]]],
+  small:[['bed',[[0,0],[0,1]]]],
+  sauna2:[['pred',[[0,0],[0,1]]],['sauna',[[1,0]]],['shower',[[1,1]]]],
+};
+const BAND_W={prih:1,tech:1,bath:1,pantry:1,cab:1,small:1,sauna2:2};
+function placeBand(P,cols,x0,y0,hallId,names){
+  let x=x0; const ids={};
+  for(const c of cols){
+    const loc={};
+    for(const [t,cs] of BAND[c]){
+      const parent=t==='sauna'||t==='shower'?loc.pred:hallId;
+      const id=P.add(t,cs.map(([u,v])=>[x+u,y0+v]),parent,(names&&names[t])||undefined); if(id<0) return null;
+      loc[t]=id; ids[c]=id;
+    }
+    x+=BAND_W[c];
+  }
+  return ids;
+}
+function splitWings(units,R,shuffle){
+  // мастер-блок — в одно крыло, детские/спальни — в другое; каждое не выше 4 рядов
+  const h=u=>UNITS[u].h;
+  const master=units.filter(u=>u.startsWith('suite')), rest=shuffle(units.filter(u=>!u.startsWith('suite')));
+  const A=[...master], B=[];
+  const sum=a=>a.reduce((s,u)=>s+h(u),0);
+  for(const u of rest){
+    const kidsLike=u==='kids';
+    if(!kidsLike&&sum(A)+h(u)<=4&&(R()<0.5||sum(B)+h(u)>4)) A.push(u);
+    else if(sum(B)+h(u)<=4) B.push(u);
+    else if(!kidsLike&&sum(A)+h(u)<=4) A.push(u);
+    else return null;
+  }
+  return [A,B];
+}
+function orderWing(units,shuffle){
+  // мастер-блок упирается гардеробом/санузлом в соседний блок, детская — не рядом со спальней-мастер
+  const s=units.filter(u=>u.startsWith('suite')), r=shuffle(units.filter(u=>!u.startsWith('suite')));
+  return [...s,...r];
+}
+function build1(o,R,pick,shuffle){
+  const beds=o.beds;
+  const units=[beds>=2?'suite':'suiteNoBath'];
+  const extra=[]; for(let i=1;i<beds;i++) extra.push('bed');
+  for(let i=0;i<o.kids;i++) extra.push('kids');
+  const band=['prih']; if(o.tech) band.push('tech'); band.push('bath');
+  let wingBaths=Math.max(0,o.bath-1), cabs=o.cab;
+  // вместимость: два крыла по 4 ряда; лишнее — меньшие спальни, санузлы и кабинет в служебную полосу
+  const rows=()=>3+extra.reduce((a,u)=>a+UNITS[u].h,0)+wingBaths+cabs+(o.sauna?1:0);
+  while(rows()>8&&cabs>0&&band.length<4){ band.push('cab'); cabs--; }
+  while(rows()>8&&wingBaths>0&&band.length<4){ band.push('bath'); wingBaths--; }
+  for(let i=extra.length-1;i>=0&&rows()>8;i--) if(extra[i]==='bed') extra[i]='small';
+  if(R()<.35){ const i=extra.lastIndexOf('bed'); if(i>0) extra[i]='small'; }
+  units.push(...extra);
+  for(let i=0;i<wingBaths;i++) units.push('bath');
+  for(let i=0;i<cabs;i++) (R()<.5&&band.length<4?band:units).push('cab');
+  if(o.sauna) (R()<.6&&band.length<=2?band.push('sauna2'):units.push('sauna'));
+  const wings=splitWings(units,R,shuffle); if(!wings) return null;
+  let [A,B]=wings;
+  const bandW=band.reduce((a,c)=>a+BAND_W[c],0);
+  // ширина ядра: от ширины полосы, не больше 4 (длина холла)
+  const w=Math.max(3,Math.min(4,bandW+(R()<.5?1:0))); if(bandW>w) return null;
+  const nBed=beds+o.kids, dL=pick(nBed<=2?[2,3]:[3]);
+  const P=newPlan();
+  // ядро
+  const liv=P.add('living',Array.from({length:w*dL},(_,i)=>[i%w,Math.floor(i/w)]),null);
+  const hall=P.add('hall',Array.from({length:w},(_,i)=>[i,dL]),null,'Холл');
+  P.rooms[liv].parent=hall;
+  // полоса: прихожая — с края, со стороны выемки под крыльцо
+  const notch=w-bandW, prihLeft=R()<.5;
+  let cols=band.filter(c=>c!=='prih'); cols=shuffle(cols);
+  if(cols.includes('tech')){ cols=cols.filter(c=>c!=='tech'); cols.unshift('tech'); } // техпомещение у входа
+  cols=prihLeft?['prih',...cols]:[...cols.reverse(),'prih'];
+  const bx=prihLeft?notch:0;
+  const ids=placeBand(P,cols,bx,dL+1,hall,{bath:'Гостевой санузел'}); if(!ids) return null;
+  const prih=ids.prih; P.rooms[hall].parent=prih;
+  // крыльцо: в выемке рядом с прихожей или перед ней
+  const px=prihLeft?bx:bx+bandW-1;
+  let porchCells;
+  if(notch>0){ const nx=prihLeft?bx-1:bx+bandW; porchCells=[[nx,dL+1],[nx,dL+2]]; }
+  else porchCells=[[px,dL+3]].concat(R()<.5?[[px+(prihLeft?1:-1),dL+3]]:[]);
+  if(P.add('porch',porchCells,prih)<0) return null;
+  // крылья
+  const sides=R()<.5?[-1,1]:[1,-1];
+  const wingList=[A,B].filter(x=>x.length);
+  if(wingList.length===2&&notch>0){
+    // выемка занята крыльцом с одной стороны — крыло с той стороны опускать нельзя ниже холла
+  }
+  for(let i=0;i<wingList.length;i++){
+    const side=sides[i], us=orderWing(wingList[i],shuffle);
+    const hgt=us.reduce((a,u)=>a+UNITS[u].h,0);
+    // коридор обязательно проходит через ряд холла
+    const minY=dL-hgt+1, maxY=dL; let y0=minY+Math.floor(R()*(maxY-minY+1));
+    if(y0<-1) y0=-1;
+    if(y0>dL||y0+hgt-1<dL) return null;
+    const xEdge=side<0?0:w-1;
+    if(!placeWing(P,us,side,xEdge,y0,hall,R()<.5)) return null;
+  }
+  // терраса у кухни-гостиной (садовая сторона), иногда заходит за крыло
+  if(o.terrace){
+    const tw=Math.max(2,w-(R()<.4?1:0)), tx=R()<.5?0:w-tw, td=pick([1,2]);
+    const cells=[]; for(let y=-td;y<0;y++)for(let x=tx;x<tx+tw;x++) if(!P.occ.has(K(x,y))) cells.push([x,y]);
+    if(cells.length>=2) P.add('terrace',cells,liv);
+  }
+  return finishParti([P],null);
+}
+// 2 этажа: ядро внизу + опционально крыло (гостевая/сауна); наверху — над ядром спальни по обе стороны коридора
+function build2(o,R,pick,shuffle){
+  const beds=o.beds, w=pick([3,4]), dL=pick([2,2,3]);
+  // ---- 2 этаж: верхняя полоса (над гостиной), коридор, нижняя полоса (над служебной)
+  const top=[], bottom=[];
+  const need=[]; // блоки спален
+  need.push('suiteH');
+  for(let i=1;i<beds;i++) need.push('bed');
+  for(let i=0;i<o.kids;i++) need.push('kids');
+  const baths=Math.max(1,o.bath-1), cabs=o.cab;
+  // упаковка верхней полосы шириной w, высотой dL
+  const UW={suiteH:dL===2?3:2,bed:2,kids:2};
+  let topW=0; const rest=[];
+  for(const u of need){ if(topW+UW[u]<=w&&R()<.85) { top.push(u); topW+=UW[u]; } else rest.push(u); }
+  // остаток верхней полосы — санузел/кабинет колонкой (только при dL=2)
+  const topCols=[]; while(topW<w){ if(dL!==2) return null; topCols.push(topCols.length===0&&baths>0?'bath':'pantry'); topW++; }
+  // нижняя полоса высотой 2: оставшиеся спальни 2×2 и колонки 1×2
+  let bw=0; const botCols=[];
+  if(rest.includes('suiteH')) return null;
+  const over=[]; // не влезло над ядром — во второе крыло над крылом 1 этажа
+  rest.forEach(u=>{ if(bw+2<=w&&R()<.8){ bottom.push(u); bw+=2; } else over.push(u==='bed'&&R()<.4?'small':u); });
+  let bathLeft=baths-(topCols.includes('bath')?1:0);
+  for(let i=0;i<bathLeft;i++){ if(bw<w){ botCols.push('bath'); bw++; } else over.push('bath'); }
+  for(let i=0;i<cabs;i++){ if(bw<w){ botCols.push('cab'); bw++; } else over.push('cab'); }
+  const overH=over.reduce((a,u)=>a+UNITS[u].h,0);
+  if(overH>4) return null;
+  // детская не над/под мастер-спальней и не рядом — проверим позже общим правилом
+  // ---- 1 этаж: полоса под холлом шириной bw2 ≥ ширины нижней полосы 2 этажа
+  const band=['prih']; if(o.tech) band.push('tech'); band.push('bath');
+  if(R()<.6) band.push('pantry');
+  if(o.sauna&&band.length<=2) band.push('sauna2');
+  let bandW=band.reduce((a,c)=>a+BAND_W[c],0);
+  while(bandW<bw){ band.push('pantry'); bandW++; }
+  if(bandW>w) { if(band.includes('pantry')){ band.splice(band.indexOf('pantry'),1); bandW--; } }
+  if(bandW>w||bandW<bw) return null;
+  const P1=newPlan(), P2=newPlan();
+  const liv=P1.add('living',Array.from({length:w*dL},(_,i)=>[i%w,Math.floor(i/w)]),null);
+  // лестница — в холле, не у крыла
+  const sx=w>=3?pick([0,w-1]):0, openDir=sx===0?'e':'w';
+  const hall1=P1.add('stair',Array.from({length:w},(_,i)=>[i,dL]),null,'Холл');
+  P1.rooms[liv].parent=hall1;
+  const notch=w-bandW, prihLeft=sx!==0?true:false; // прихожая с противоположной от лестницы стороны
+  let cols=band.filter(c=>c!=='prih'); cols=shuffle(cols);
+  if(cols.includes('tech')){ cols=cols.filter(c=>c!=='tech'); cols.unshift('tech'); }
+  cols=prihLeft?['prih',...cols]:[...cols.reverse(),'prih'];
+  const bx=prihLeft?notch:0;
+  const ids=placeBand(P1,cols,bx,dL+1,hall1,{bath:'Гостевой санузел',pantry:'Кладовая'}); if(!ids) return null;
+  P1.rooms[hall1].parent=ids.prih;
+  const px=prihLeft?bx:bx+bandW-1;
+  let porch=notch>0?[[prihLeft?bx-1:bx+bandW,dL+1],[prihLeft?bx-1:bx+bandW,dL+2]]:[[px,dL+3]];
+  if(P1.add('porch',porch,ids.prih)<0) return null;
+  // гостевая спальня / сауна в крыле 1 этажа (по желанию)
+  const wing1=[]; if(beds+o.kids>=3||overH>0) wing1.push('guest'); if(o.sauna&&!band.includes('sauna2')) wing1.push('sauna');
+  let w1h=wing1.reduce((a,u)=>a+UNITS[u].h,0);
+  while(w1h<overH){ wing1.push(R()<.5?'cab':'store'); w1h++; }
+  if(w1h>4) return null;
+  let wingSide=0, wingY=0, wingH=0;
+  if(wing1.length){
+    wingSide=sx===0?1:-1; wingH=wing1.reduce((a,u)=>a+UNITS[u].h,0);
+    wingY=dL-Math.floor(R()*wingH);
+    if(!placeWing(P1,wing1,wingSide,wingSide<0?0:w-1,wingY,hall1,R()<.5)) return null;
+  }
+  if(overH>0&&!wing1.length) return null;
+  if(o.terrace){
+    const tw=w, td=pick([1,2]); const cells=[]; for(let y=-td;y<0;y++)for(let x=0;x<tw;x++) cells.push([x,y]);
+    P1.add('terrace',cells,liv);
+  }
+  // ---- 2 этаж
+  const hall2=P2.add('stair',Array.from({length:w},(_,i)=>[i,dL]),null,'Коридор');
+  let x=0; const flipTop=R()<.5;
+  const topSeq=shuffle([...top.map(u=>({u})),...topCols.map(c=>({c}))]);
+  for(const it of topSeq){
+    if(it.c){ if(P2.add(it.c==='bath'?'bath':'pantry',[[x,dL-2],[x,dL-1]],hall2,it.c==='pantry'?'Кладовая':undefined)<0) return null; x++; continue; }
+    const u=it.u, W=UW[u];
+    if(u==='suiteH'){
+      if(dL===2){ // [M M W]/[M M E] (или зеркально)
+        const mx=flipTop?x+1:x, wx=flipTop?x:x+2;
+        const m=P2.add('master',[[mx,0],[mx+1,0],[mx,1],[mx+1,1]],hall2);
+        const wd=P2.add('ward',[[wx,0]],m,'Гардероб'); const en=P2.add('ensuite',[[wx,1]],wd,'Мастер-санузел');
+        if(m<0||wd<0||en<0) return null;
+      } else { // dL=3: гардероб и санузел сверху, спальня у коридора
+        const wd=P2.add('ward',[[x,0]],null,'Гардероб'); const en=P2.add('ensuite',[[x+1,0]],wd,'Мастер-санузел');
+        const m=P2.add('master',[[x,1],[x+1,1],[x,2],[x+1,2]],hall2); if(m<0||wd<0||en<0) return null; P2.rooms[wd].parent=m;
+      }
+    } else {
+      const cells=[]; for(let yy=0;yy<dL;yy++) for(let xx=x;xx<x+2;xx++) cells.push([xx,yy]);
+      if(P2.add(u,cells,hall2,u==='kids'?'Детская':undefined)<0) return null;
+    }
+    x+=W;
+  }
+  // нижняя полоса 2 этажа — над служебной полосой 1 этажа
+  let bx2=bx; const botSeq=shuffle([...bottom.map(u=>({u})),...botCols.map(c=>({c}))]);
+  for(const it of botSeq){
+    if(it.c){ if(P2.add(it.c,[[bx2,dL+1],[bx2,dL+2]],hall2)<0) return null; bx2++; continue; }
+    if(P2.add(it.u,[[bx2,dL+1],[bx2+1,dL+1],[bx2,dL+2],[bx2+1,dL+2]],hall2,it.u==='kids'?'Детская':undefined)<0) return null; bx2+=2;
+  }
+  // остаток над служебной полосой — гардеробная/кладовая
+  for(let xx=bx;xx<bx+bandW;xx++){ if(!P2.occ.has(K(xx,dL+1))){ if(P2.add('pantry',[[xx,dL+1],[xx,dL+2]],hall2,'Кладовая')<0) return null; } }
+  // крыло 2 этажа над крылом 1 этажа (коридор над коридором)
+  if(overH>0){
+    const ord=orderWing(over,shuffle); let y0=wingY;
+    if(y0+overH-1<dL) y0=dL-overH+1;
+    if(y0<wingY||y0+overH>wingY+wingH) return null;
+    if(!placeWing(P2,ord,wingSide,wingSide<0?0:w-1,y0,hall2,R()<.5)) return null;
+  }
+  if(o.balcony){
+    const m=P2.rooms.findIndex(r=>r.t==='master');
+    const mc=P2.rooms[m].cells, top0=mc.filter(([,y])=>y===Math.min(...mc.map(c=>c[1])));
+    if(Math.min(...mc.map(c=>c[1]))===0) P2.add('balcony',top0.map(([x2])=>[x2,-1]),m);
+  }
+  const stair={x:sx,y:dL,open:openDir};
+  return finishParti([P1,P2],stair);
+}
+function finishParti(Ps,stair){
+  let a=1e9,b=1e9,c=-1e9,d=-1e9;
+  Ps.forEach(P=>P.rooms.forEach(r=>r.cells.forEach(([x,y])=>{a=Math.min(a,x);b=Math.min(b,y);c=Math.max(c,x);d=Math.max(d,y);})));
+  if(c-a+1>GN||d-b+1>GN) return null;
+  return {Ps,stair,box:[a,b,c,d]};
+}
+// поворот/отражение и проверка правил
+function partiLayout(o,seed){
+  const res=partiHouse(o,seed); if(!res) return null;
+  const R=rng(seed*31+5), t=Math.floor(R()*8);
+  const [a,b,c,d]=res.box, W=c-a+1, H=d-b+1;
+  const tp=([x,y])=>{ x-=a; y-=b; let w=W,h=H; if(t&4) x=w-1-x; for(let i=0;i<(t&3);i++){ [x,y]=[h-1-y,x]; [w,h]=[h,w]; } return [x,y]; };
+  const fw=(t&1)?H:W, fh=(t&1)?W:H, ox=Math.floor((GN-fw)/2), oy=Math.floor((GN-fh)/2);
+  const tv=(dx,dy)=>{ if(t&4) dx=-dx; for(let i=0;i<(t&3);i++) [dx,dy]=[-dy,dx]; return [dx||0,dy||0]; };
+  const lay=res.Ps.map(P=>P.rooms.map(r=>({t:r.t,name:r.name,parent:r.parent,out:r.out,cells:r.cells.map(c=>{ const [x,y]=tp(c); return [x+ox,y+oy]; })})));
+  if(res.stair){
+    const [x,y]=tp([res.stair.x,res.stair.y]); const V={n:[0,-1],s:[0,1],e:[1,0],w:[-1,0]};
+    const [dx,dy]=tv(...V[res.stair.open]); const open=Object.keys(V).find(k=>V[k][0]===dx&&V[k][1]===dy);
+    lay.stair={x:x+ox,y:y+oy,open};
+  }
+  // проверки
+  let score=0;
+  for(let fi=0;fi<lay.length;fi++){
+    const rooms=lay[fi], occ=new Map(); rooms.forEach((r,i)=>r.cells.forEach(cc=>occ.set(K(...cc),i)));
+    const f={rooms,occ};
+    // окна у жилых комнат; крыльцо и терраса — на улицу
+    for(const r of rooms){
+      const ext=r.cells.some(([x,y])=>D4.some(([dx,dy])=>{ const j=occ.get(K(x+dx,y+dy)); return j===undefined||rooms[j].out; }));
+      if(RT[r.t].win&&!ext) return null;
+      if(r.out&&!r.cells.some(([x,y])=>D4.some(([dx,dy])=>!occ.has(K(x+dx,y+dy))))) return null;
+    }
+    // детская не рядом с мастер-спальней; техпомещение не у спален
+    for(const [i,r] of rooms.entries()){
+      const nbT=new Set(); r.cells.forEach(([x,y])=>D4.forEach(([dx,dy])=>{ const j=occ.get(K(x+dx,y+dy)); if(j!==undefined&&j!==i) nbT.add(rooms[j].t); }));
+      if(r.t==='kids'&&nbT.has('master')) return null;
+      if((r.t==='tech'||r.t==='laundry')&&['master','bed','kids','guest','cab'].some(q=>nbT.has(q))) return null;
+    }
+    if(fi===0){ if(!silhouetteOK(f,false)) return null; score+=layoutScore(f); }
+    else {
+      // второй этаж целиком над первым
+      const below=new Set(); lay[0].forEach(r=>{ if(!r.out) r.cells.forEach(cc=>below.add(K(...cc))); else r.cells.forEach(cc=>below.add(K(...cc))); });
+      if(rooms.some(r=>r.cells.some(cc=>!below.has(K(...cc))))) return null;
+      score+=layoutScore(f)*0.5;
+    }
+  }
+  lay.score=score;
+  return lay;
+}
+function buildHousePool(o,want=12){
+  const seen=new Set(), out=[]; const t0=Date.now();
+  for(let s=1;s<=600&&Date.now()-t0<2200&&out.length<want*4;s++){
+    const lay=partiLayout(o,s); if(!lay) continue;
+    const sig=signature(lay); if(seen.has(sig)) continue; seen.add(sig); out.push(lay);
+  }
+  out.sort((p,q)=>q.score-p.score);
+  return out.slice(0,want);
+}
+
+// ===== Жилой дом: типы контура =====
+UNITS.techU={h:1,cells:[['tech',[[0,0],[1,0]]]]};
+// Ряд холла y=0, x=0..w-1. Кухня-гостиная в центре — над холлом (y<0). Служебная полоса — под холлом (y=1..2).
+// Крылья — у торцов холла: коридор (≤4 ячеек) + комнаты снаружи, либо крыло-гостиная.
+const HOUSE_TYPES=[
+  {id:'wings',  name:'Прямоугольник с двумя крыльями', center:2, arms:[['priv','flush'],['priv','flush']]},
+  {id:'L',      name:'Г-образная',                      center:2, arms:[['priv','down']]},
+  {id:'T',      name:'Т-образная',                      center:3, arms:[['priv','down'],['priv','down']]},
+  {id:'Z',      name:'Z-образная',                      center:2, arms:[['priv','up'],['priv','down']]},
+  {id:'step',   name:'С уступом на входе',              center:2, arms:[['priv','top3'],['serv','top3']], step:1},
+  {id:'court',  name:'П-образная с внутренним двориком', center:0, arms:[['living','up'],['priv','up']]},
+  {id:'asym',   name:'Асимметричная',                   center:3, arms:[['priv','up'],['serv','down1']]},
+  {id:'corner', name:'Г-образная с террасой в углу',    center:0, arms:[['living','up'],['priv','down']]},
+  {id:'two',    name:'Два крыла: спальное и общее',      center:0, arms:[['living','down'],['priv','down']]},
+];
+const TYPE_LOOK={wings:'с двумя крыльями',L:'Г-образная',T:'Т-образная',Z:'Z-образная',step:'с уступом на входе',court:'П-образная с двориком',asym:'асимметричная',corner:'Г-образная с террасой в углу',two:'два крыла'};
+function rowsFor(dir,L,dC){
+  if(dir==='up') return 1-L;
+  if(dir==='down'||dir==='down1') return 0;
+  if(dir==='flush') return -dC;          // вровень с гостиной сверху, заходит в уровень полосы
+  if(dir==='top3') return -dC;           // вровень с гостиной, заканчивается у холла
+  return 0;
+}
+function armRowsOK(dir,y0,L,dC){
+  if(y0>0||y0+L-1<0) return false;       // коридор крыла обязательно примыкает к холлу
+  if(dir==='top3'&&y0+L-1!==0) return false;
+  if(dir==='flush'&&L<dC+1) return false;
+  return true;
+}
+function typedHouse(o,type,R){
+  const pick=a=>a[Math.floor(R()*a.length)];
+  const shuffle=a=>{ a=a.slice(); for(let i=a.length-1;i>0;i--){ const j=Math.floor(R()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; };
+  const T=HOUSE_TYPES.find(t=>t.id===type);
+  const two=o.floors===2;
+  // глубина и ширина общей зоны меняются от варианта к варианту
+  const dC=T.center?Math.min(two?3:4,T.center+(R()<.45?1:0)):0;
+  const entryPref=two?'band':pick(['band','band1','band1','end']);
+  const w=two&&T.arms.length>1?4:entryPref==='band1'?4:pick([3,4,4]);
+  // зона кухни-гостиной: открытая / отдельная кухня / кухня с техпомещением рядом / с эркером-столовой
+  const uvOpts=['open','ext']; if(w>=3) uvOpts.push('kitchen'); if(w>=3&&o.tech&&!two&&dC>=2) uvOpts.push('kitchenTech');
+  const uv=dC?pick(uvOpts):'arm';
+  const kSide=R()<.5?0:w-1;
+  // ---------- программа ----------
+  const beds=o.beds;
+  let privUnits=[], servUnits=[];
+  const band=['prih'];
+  const techAtEntry=uv==='kitchenTech'?false:two?(T.arms.length>1):R()<.6;
+  if(o.tech&&techAtEntry) band.push('tech');
+  band.push('bath');
+  if(!two){
+    privUnits.push(beds>=2?'suite':'suiteNoBath');
+    for(let i=1;i<beds;i++) privUnits.push('bed');
+    for(let i=0;i<o.kids;i++) privUnits.push('kids');
+    for(let i=0;i<Math.max(0,o.bath-1);i++) privUnits.push('bath');
+    for(let i=0;i<o.cab;i++) privUnits.push('cab');
+    if(o.sauna) servUnits.push('sauna');
+    if(o.tech&&!techAtEntry&&uv!=='kitchenTech') servUnits.push('techU');
+  } else {
+    if(beds+o.kids>=3) servUnits.push('guest');
+    if(o.sauna) servUnits.push('sauna');
+    if(o.tech&&!techAtEntry) servUnits.push('techU');
+    servUnits.push('store');
+  }
+  // ---------- крылья ----------
+  const armSpecs=T.arms.map(([kind,dir])=>({kind,dir}));
+  const sides=shuffle([-1,1]);
+  armSpecs.forEach((a,i)=>a.side=sides[i]);
+  const privArms=armSpecs.filter(a=>a.kind==='priv'), servArms=armSpecs.filter(a=>a.kind==='serv');
+  if(two){ privArms.forEach(a=>a.kind='serv'); }
+  const unitsH=l=>l.reduce((s,u)=>s+UNITS[u].h,0);
+  // раскладываем блоки по крыльям (≤4 рядов)
+  const pArms=armSpecs.filter(a=>a.kind==='priv'), sArms=armSpecs.filter(a=>a.kind==='serv');
+  pArms.forEach(a=>a.units=[]); sArms.forEach(a=>a.units=[]);
+  const maxRows=a=>a.dir==='top3'?dC+1:a.dir==='down1'?2:4;
+  [...pArms,...sArms].forEach(a=>a.cap=null);
+  const capOKdir=a=>a.dir==='up'||a.dir==='down';
+  if(pArms.length){
+    const suite=privUnits.filter(u=>u.startsWith('suite')), rest=shuffle(privUnits.filter(u=>!u.startsWith('suite')));
+    // мастер-блок — в торец крыла (если тип позволяет) или вдоль коридора
+    if(capOKdir(pArms[0])&&R()<.6) pArms[0].cap=suite[0]; else pArms[0].units.push(...suite);
+    for(const u of rest){
+      const order=u==='kids'&&pArms.length>1?[pArms[1],pArms[0]]:shuffle(pArms);
+      let placed=false;
+      for(const a of order){ if(unitsH(a.units)+UNITS[u].h<=maxRows(a)){ a.units.push(u); placed=true; break; } }
+      if(!placed){
+        // лишнее — в служебную полосу или служебное крыло
+        if((u==='cab'||u==='bath')&&band.length<w){ band.push(u); continue; }
+        if(u==='bed'||u==='kids'){ const c=(u==='kids'&&pArms.length>1?[pArms[1],pArms[0]]:pArms).find(a=>!a.cap&&capOKdir(a)); if(c){ c.cap=u; continue; } }
+        if(u==='suiteNoBath'||u==='suite'){ return null; }
+        if(u==='bed'){ const a=pArms.find(a=>unitsH(a.units)+1<=maxRows(a)); if(a){ a.units.push('small'); continue; } }
+        servUnits.push(u);
+      }
+    }
+  } else if(privUnits.length) return null;
+  for(const u of shuffle(servUnits)){
+    const a=sArms.find(a=>unitsH(a.units)+UNITS[u].h<=maxRows(a));
+    if(a) a.units.push(u);
+    else if(['bath','cab','store','techU'].includes(u)&&band.length<w) band.push(u==='store'?'pantry':u==='techU'?'tech':u);
+    else if(u==='store') continue;
+    else if(u==='sauna'){
+      const pa=pArms.find(a=>unitsH(a.units)+1<=maxRows(a));
+      if(pa) pa.units.push('sauna');
+      else if(band.reduce((q,c)=>q+BAND_W[c],0)+2<=w) band.push('sauna2');
+      // иначе сауна в этот тип контура не помещается — пропускаем
+    }
+    else if(u==='guest'){ const pa=pArms.find(a=>unitsH(a.units)+2<=maxRows(a)); const ca=[...sArms,...pArms].find(a=>!a.cap&&capOKdir(a)); if(pa) pa.units.push('guest'); else if(ca) ca.cap='guest'; else return null; }
+    else return null;
+  }
+  for(const a of sArms) if(!a.units.length) a.units.push(R()<.5?'store':'cab');
+  // крылья: порядок блоков (детская не рядом с мастер-спальней)
+  for(const a of [...pArms,...sArms]){
+    const s=a.units.filter(u=>u.startsWith('suite')), r=shuffle(a.units.filter(u=>!u.startsWith('suite')));
+    a.units=R()<.5?[...s,...r]:[...r,...s];
+    if(a.units.includes('kids')&&s.length){ a.units=[...s,...r.filter(u=>u!=='kids'),...r.filter(u=>u==='kids')]; if(a.units.indexOf('kids')===s.length) return null; }
+    const need=(a.dir==='flush'||a.dir==='top3')?dC+1:(a.cap?0:2);
+    while(unitsH(a.units)<need) a.units.push(R()<.5?'store':'cab');
+    a.L=Math.max(unitsH(a.units),a.cap?1:0);
+    if(!a.units.length&&a.cap) a.units=[];
+  }
+  if(band.reduce((s,c)=>s+BAND_W[c],0)>w) return null;
+  const livArms=armSpecs.filter(a=>a.kind==='living');
+  livArms.forEach(a=>{ a.L=pick([3,4]); });
+  if(!dC&&!livArms.length) return null;
+  // ---------- сборка ----------
+  const P=newPlan();
+  const hall=P.add(two?'stair':'hall',Array.from({length:w},(_,i)=>[i,0]),null,'Холл');
+  let liv=-1;
+  if(dC){
+    const cells=[];
+    for(let y=-dC;y<0;y++)for(let x=0;x<w;x++){ if((uv==='kitchen'||uv==='kitchenTech')&&x===kSide) continue; cells.push([x,y]); }
+    let ext=null;
+    if(uv==='ext'){ const ew=pick([2,Math.min(3,w)]), ex=R()<.5?0:w-ew; ext=[]; for(let x=ex;x<ex+ew;x++) ext.push([x,-dC-1]); cells.push(...ext); }
+    liv=P.add('living',cells,hall,uv==='kitchen'||uv==='kitchenTech'?'Гостиная':undefined);
+    if(uv==='kitchen'){ const kc=[]; for(let y=-dC;y<0;y++) kc.push([kSide,y]); if(P.add('kitchen',kc,liv,'Кухня')<0) return null; }
+    if(uv==='kitchenTech'){ const kc=[]; for(let y=-dC;y<-1;y++) kc.push([kSide,y]); if(P.add('kitchen',kc,liv,'Кухня')<0) return null; if(P.add('tech',[[kSide,-1]],hall,'Тех. помещение')<0) return null; }
+  }
+  for(const a of armSpecs){
+    const xEdge=a.side<0?0:w-1;
+    let y0=rowsFor(a.dir,a.L,dC);
+    if(a.dir==='flush'&&a.L<dC+1) return null;
+    if(!armRowsOK(a.dir,y0,a.L,dC)) { if(a.dir==='top3'){ y0=1-a.L; if(y0< -dC) return null; } else return null; }
+    a.y0=y0;
+    if(a.kind==='living'){
+      const cells=[]; for(let y=y0;y<y0+a.L;y++) for(let i=1;i<=3;i++) cells.push([xEdge+a.side*i,y]);
+      const id=P.add('living',cells,hall); if(id<0) return null; if(liv<0) liv=id;
+      a.livId=id;
+    } else {
+      if(!a.units.length&&a.cap){ // только торцевой блок: коридор в одну ячейку
+        a.units=[];
+      }
+      const capDir=(y0<0&&y0+a.L-1===0)?-1:1;
+      if(!placeWingL(P,a.units,a.side,xEdge,y0,hall,R()<.5,a.cap,capDir,a.L)) return null;
+    }
+  }
+  // служебная полоса: прихожая слева / справа / по центру
+  const bandW=band.reduce((s,c)=>s+BAND_W[c],0);
+  const entryPos=pick(bandW>=3&&!two?['left','right','center']:['left','right']);
+  let cols=shuffle(band.filter(c=>c!=='prih'));
+  if(cols.includes('tech')&&techAtEntry){ cols=cols.filter(c=>c!=='tech'); cols.unshift('tech'); }
+  let seq;
+  if(entryPos==='left') seq=['prih',...cols];
+  else if(entryPos==='right') seq=[...cols.reverse(),'prih'];
+  else { const m=Math.floor(cols.length/2); seq=[...cols.slice(0,m),'prih',...cols.slice(m)]; }
+  const freeW=w-bandW;
+  const bx=entryPos==='left'?0:entryPos==='right'?freeW:Math.floor(freeW/2);
+  // в 2 этажа лестница — над выемкой полосы (нужна хотя бы одна свободная ячейка)
+  let stairX=-1, ids, entryMode='band', bandPrih=null, entrySide=0;
+  if(two){
+    // лестница — в ячейке холла, под которой нет служебной колонки; полоса обтекает её
+    if(seq.includes('sauna2')) return null;
+    const cand=[]; for(let x=0;x<w;x++){ const endArm=(x===0&&armSpecs.some(a=>a.side<0))||(x===w-1&&armSpecs.some(a=>a.side>0)); if(!endArm) cand.push(x); }
+    if(!cand.length||bandW>w-1) return null; stairX=pick(cand);
+    // под лестницей — кладовая, вход в неё из прихожей (прихожая рядом)
+    const xs=[]; for(let x=0;x<w;x++) if(x!==stairX) xs.push(x);
+    const nb=xs.filter(x=>Math.abs(x-stairX)===1); if(!nb.length) return null;
+    const pPos=pick(nb);
+    // остальные колонки — по порядку от прихожей, без разрывов
+    const others=seq.filter(c=>c!=='prih'); const rest=xs.filter(x=>x!==pPos).sort((p,q)=>Math.abs(p-pPos)-Math.abs(q-pPos));
+    const pos=[]; let oi=0; seq.forEach(c=>{ if(c==='prih') pos.push(pPos); else pos.push(rest[oi++]); });
+    if(pos.some(v=>v===undefined)) return null;
+    ids={}; seq.forEach((c,i)=>{ const id=P.add(BAND[c][0][0],[[pos[i],1],[pos[i],2]],hall,c==='bath'?'Гостевой санузел':c==='pantry'?'Кладовая':undefined); ids[c]=id; });
+    if(Object.values(ids).some(v=>v<0)) return null;
+    if(P.add('pantry',[[stairX,1],[stairX,2]],ids.prih,'Кладовая')<0) return null;
+    seq.bxs=pos;
+  } else {
+    // 1 этаж: полоса в 2 ряда (колонки) или в 1 ряд (блоки поперёк), вход — из полосы или с торца холла
+    const freeEnds=[-1,1].filter(sd=>!armSpecs.some(a=>a.side===sd));
+    const t1=seq.reduce((a,c)=>a+({prih:2,tech:1,bath:1,pantry:1,cab:2,small:2,sauna2:2}[c]),0);
+    const modes=['band']; if(t1<=w) modes.push('band1','band1'); if(freeEnds.length) modes.push('end','end');
+    entryMode=modes.includes(entryPref)?entryPref:pick(modes);
+    if(entryMode==='band') ids=placeBand(P,seq,bx,1,hall,{bath:'Гостевой санузел',pantry:'Кладовая'});
+    else if(entryMode==='band1'){
+      // один ряд: прихожая 2×1, техпомещение 2×1 или 1×1, санузел 1×1
+      const W1={prih:2,tech:1,bath:1,pantry:1,cab:2,small:2,sauna2:2};
+      const tot=seq.reduce((a,c)=>a+W1[c],0); if(tot>w+1) return null;
+      let x=entryPos==='right'?w-tot:entryPos==='left'?0:Math.floor((w-tot)/2); if(x<0) x=0;
+      if(x+tot>w&&!(armSpecs.length===0)) { x=w-tot; if(x<0) return null; }
+      ids={};
+      for(const c of seq){
+        const cs=[]; for(let i=0;i<W1[c];i++) cs.push([x+i,1]);
+        if(c==='sauna2'){ const pr=P.add('pred',[cs[0]],hall); const sa=P.add('sauna',[cs[1]],pr); if(pr<0||sa<0) return null; ids[c]=pr; }
+        else { const id=P.add(BAND[c][0][0],cs,hall,c==='bath'?'Гостевой санузел':c==='pantry'?'Кладовая':undefined); if(id<0) return null; ids[c]=id; }
+        if(c==='prih') bandPrih=cs;
+        x+=W1[c];
+      }
+    } else {
+      // вход с торца холла: прихожая 1×2 у свободного торца, остальное — полосой под холлом от этого торца
+      const sd=pick(freeEnds), px=sd<0?-1:w;
+      const pid=P.add('prih',[[px,0],[px,1]],hall); if(pid<0) return null;
+      ids={prih:pid}; bandPrih=[[px,0],[px,1]];
+      const rest=seq.filter(c=>c!=='prih'); const rw=rest.reduce((a,c)=>a+BAND_W[c],0);
+      if(rw>w) return null;
+      const rx=sd<0?0:w-rw;
+      if(rest.length){ const r2=placeBand(P,rest,rx,1,hall,{bath:'Гостевой санузел',pantry:'Кладовая'}); if(!r2) return null; Object.assign(ids,r2); }
+      else return null;
+      entrySide=sd;
+    }
+  }
+  if(!ids) return null;
+  const prih=ids.prih; P.rooms[hall].parent=prih;
+  { let g=0; P.rooms.forEach(r=>{ if(r.name==='Гостевой санузел'&&g++>0) r.name='Санузел'; }); }
+  let porch;
+  if(entryMode==='end'){ const px=entrySide<0?-2:w+1; porch=[[px,0],[px,1]]; if(R()<.5) porch=[[entrySide<0?-1:w,2]]; }
+  else if(entryMode==='band1'){ porch=bandPrih.map(([x])=>[x,2]); }
+  else {
+    const pX=seq.bxs?seq.bxs[seq.indexOf('prih')]:bx+seq.slice(0,seq.indexOf('prih')).reduce((s,c)=>s+BAND_W[c],0);
+    porch=[[pX,3]]; if(T.step||R()<.4){ const nx=pX+(pX>=bx+bandW-1?-1:1); if(!P.occ.has(K(nx,3))) porch.push([nx,3]); }
+  }
+  if(P.add('porch',porch,prih)<0) return null;
+  // терраса
+  let terW='';
+  if(o.terrace){
+    let cells=[];
+    if(type==='court'||type==='corner'){
+      const la=livArms[0]; const top=Math.min(...armSpecs.map(a=>a.y0));
+      for(let y=Math.max(top,-3);y<0;y++) for(let x=0;x<w;x++) if(!P.occ.has(K(x,y))) cells.push([x,y]);
+      terW=type==='court'?'во дворике':'во внутреннем углу';
+    } else if(liv>=0&&dC){
+      // сзади, сбоку или углом — где позволяет контур
+      const sideFree=sd=>{ for(let y=-dC;y<0;y++) for(let i=1;i<=2;i++) if(P.occ.has(K(sd<0?-i:w-1+i,y))) return false; return true; };
+      const opts=['back']; if(sideFree(-1)) opts.push('sideL','cornerL'); if(sideFree(1)) opts.push('sideR','cornerR');
+      const ch=pick(opts), td=ch.startsWith('corner')?1:pick([1,2]);
+      if(ch==='back'||ch.startsWith('corner')) for(let y=-dC-td;y<-dC;y++) for(let x=0;x<w;x++) if(!P.occ.has(K(x,y))) cells.push([x,y]);
+      if(ch!=='back'){ const sd=ch.endsWith('L')?-1:1; for(let y=-dC;y<0;y++) for(let i=1;i<=2;i++) cells.push([sd<0?-i:w-1+i,y]);
+        if(ch.startsWith('corner')) for(let y=-dC-td;y<-dC;y++) for(let i=1;i<=2;i++) if(!P.occ.has(K(sd<0?-i:w-1+i,y))) cells.push([sd<0?-i:w-1+i,y]); }
+      terW=ch==='back'?'сзади, у кухни-гостиной':ch.startsWith('side')?'сбоку от кухни-гостиной':'углом вокруг кухни-гостиной';
+    } else if(livArms.length){
+      const a=livArms[0], xo=a.side<0?-4:w+3; for(let y=a.y0;y<a.y0+a.L;y++) cells.push([xo,y]);
+      terW='сбоку, у кухни-гостиной';
+    }
+    if(cells.length>12) return null; // терраса не больше ~70 м²
+    if(cells.length>=2&&P.add('terrace',cells,liv)<0) return null;
+  }
+  const meta={type,entry:entryMode==='end'?'с торца':entryPos,core:uv+'/'+entryMode+'/'+w+'x'+dC,living:dC?'в центре':'в крыле',tech:o.tech?(uv==='kitchenTech'?'у кухни':techAtEntry?'у входа':'в отдельном блоке'):'',terrace:terW};
+  if(!two) return {Ps:[P],meta};
+  // ---------- 2 этаж ----------
+  const P2=newPlan();
+  const hall2=P2.add('stair',Array.from({length:w},(_,i)=>[i,0]),null,'Коридор');
+  const need=['suiteH']; for(let i=1;i<beds;i++) need.push('bed'); for(let i=0;i<o.kids;i++) need.push('kids');
+  const baths=Math.max(1,o.bath-1); const cols2=[]; for(let i=0;i<baths;i++) cols2.push('bath'); for(let i=0;i<o.cab;i++) cols2.push('cab');
+  // слоты: верхняя полоса над гостиной, крылья над крыльями, нижняя полоса над служебной
+  let x=0; const flipTop=R()<.5; const left=shuffle(need.slice(1));
+  if(dC){
+    const UW={suiteH:dC===2?3:2,bed:2,kids:2};
+    const topList=['suiteH']; let tw=UW.suiteH;
+    for(const u of left.slice()){ if(tw+UW[u]<=w&&u!=='kids'){ topList.push(u); tw+=2; left.splice(left.indexOf(u),1); } }
+    const fill=[]; while(tw<w){ if(dC!==2) return null; fill.push(cols2.length?cols2.shift():'pantry'); tw++; }
+    for(const it of shuffle([...topList.map(u=>({u})),...fill.map(c=>({c}))])){
+      if(it.c){ if(P2.add(it.c==='pantry'?'pantry':it.c,[[x,-2],[x,-1]],hall2,it.c==='pantry'?'Кладовая':undefined)<0) return null; x++; continue; }
+      if(it.u==='suiteH'){
+        if(dC===2){ const mx=flipTop?x+1:x, wx=flipTop?x:x+2;
+          const m=P2.add('master',[[mx,-2],[mx+1,-2],[mx,-1],[mx+1,-1]],hall2), wd=P2.add('ward',[[wx,-2]],m,'Гардероб'), en=P2.add('ensuite',[[wx,-1]],wd,'Мастер-санузел');
+          if(m<0||wd<0||en<0) return null; x+=3; }
+        else { const wd=P2.add('ward',[[x,-3]],null,'Гардероб'), en=P2.add('ensuite',[[x+1,-3]],wd,'Мастер-санузел'), m=P2.add('master',[[x,-2],[x+1,-2],[x,-1],[x+1,-1]],hall2);
+          if(m<0||wd<0||en<0) return null; P2.rooms[wd].parent=m; x+=2; }
+        continue;
+      }
+      const cells=[]; for(let y=-dC;y<0;y++) for(let xx=x;xx<x+2;xx++) cells.push([xx,y]);
+      if(P2.add(it.u,cells,hall2,it.u==='kids'?'Детская':undefined)<0) return null; x+=2;
+    }
+  } else {
+    // без центральной гостиной мастер-блок уходит в крыло
+    left.unshift('suite');
+  }
+  // крылья 2 этажа над крыльями 1 этажа
+  for(const a of armSpecs){
+    const cap=a.L, units=[];
+    let h=0;
+    for(const u of left.slice()){ const uu=u==='suiteH'?'suite':u; if(h+UNITS[uu].h<=cap){ units.push(uu); h+=UNITS[uu].h; left.splice(left.indexOf(u),1); } }
+    while(h<cap&&cols2.length){ units.push(cols2.shift()); h++; }
+    if(!units.length) continue;
+    // коридор 2 этажа обязан касаться холла: ряды y0..y0+h-1 внутри рядов крыла 1 этажа
+    let y0=Math.max(a.y0,1-h); if(y0>0||y0+h-1<0||y0+h>a.y0+a.L) return null;
+    if(!placeWing(P2,units,a.side,a.side<0?0:w-1,y0,hall2,R()<.5)) return null;
+  }
+  // нижняя полоса 2 этажа — над служебной
+  const bcols=(seq.bxs||Array.from({length:bandW},(_,i)=>bx+i)).slice().sort((p,q)=>p-q);
+  const freeCol=new Set(bcols);
+  for(const u of left.slice()){
+    if(u==='suiteH'||u==='suite') return null;
+    const xx=bcols.find(c=>freeCol.has(c)&&freeCol.has(c+1));
+    if(xx===undefined) continue;
+    if(P2.add(u,[[xx,1],[xx+1,1],[xx,2],[xx+1,2]],hall2,u==='kids'?'Детская':undefined)<0) return null;
+    freeCol.delete(xx); freeCol.delete(xx+1); left.splice(left.indexOf(u),1);
+  }
+  if(left.length) return null;
+  for(const xx of [...freeCol]){ if(!cols2.length) break; const c=cols2.shift(); if(P2.add(c,[[xx,1],[xx,2]],hall2)<0) return null; freeCol.delete(xx); }
+  if(cols2.some(c=>c==='bath')) return null;
+  if(!P2.rooms.some(r=>r.t==='bath')) return null; // второй санузел на этаже со спальнями
+  if(o.balcony&&dC){
+    const m=P2.rooms.findIndex(r=>r.t==='master'); const mc=P2.rooms[m].cells; const ty=Math.min(...mc.map(c=>c[1]));
+    if(ty===-dC) P2.add('balcony',mc.filter(c=>c[1]===ty).map(([xx])=>[xx,ty-1]),m);
+  }
+  meta.stair=stairX;
+  return {Ps:[P,P2],meta,stair:{x:stairX,y:0,open:stairX>0&&!P.occ.has(K(stairX-1,1))&&stairX-1>=0?'w':'e'}};
+}
+// крыло с коридором фиксированной длины L (если блоков меньше — коридор всё равно L)
+function placeWingL(P,units,side,xEdge,y0,hallId,flip,cap,capDir,L){
+  const h=units.reduce((a,u)=>a+UNITS[u].h,0);
+  if(h===L) return placeWing(P,units,side,xEdge,y0,hallId,flip,cap,capDir);
+  // коридор длиннее блоков (только торец): одна ячейка коридора
+  const cx=xEdge+side; const cor=P.add('hall',[[cx,y0]],hallId,'Коридор'); if(cor<0) return false;
+  const uIn=cx+side,uOut=cx+2*side, ry=capDir<0?[y0-2,y0-1]:[y0+1,y0+2];
+  // ячейки рядом с коридором по бокам — кладовая
+  if(P.add('pantry',[[uIn,y0],[uOut,y0]],cor,'Кладовая')<0) return false;
+  const near=capDir<0?ry[1]:ry[0], far=capDir<0?ry[0]:ry[1];
+  if(cap==='suite'||cap==='suiteNoBath'){
+    const m=P.add('master',[[cx,near],[uIn,near],[cx,far],[uIn,far]],cor,cap==='suiteNoBath'?'Спальня':undefined); if(m<0) return false;
+    if(cap==='suite'){ const wd=P.add('ward',[[uOut,near]],m,'Гардероб'), en=P.add('ensuite',[[uOut,far]],wd,'Мастер-санузел'); if(wd<0||en<0) return false; }
+    else if(P.add('ward',[[uOut,near],[uOut,far]],m,'Гардероб')<0) return false;
+  } else if(P.add(cap,[[cx,near],[uIn,near],[uOut,near],[cx,far],[uIn,far],[uOut,far]],cor,UNIT_NAME[cap]||undefined)<0) return false;
+  return true;
+}
+// техпомещение отдельным блоком в крыле (2 ячейки)
+UNITS.techU=UNITS.techU||{h:1,cells:[['tech',[[0,0],[1,0]]]]};
+function validateLay(lay){
+  let score=0;
+  for(let fi=0;fi<lay.length;fi++){
+    const rooms=lay[fi], occ=new Map(); rooms.forEach((r,i)=>r.cells.forEach(cc=>occ.set(K(...cc),i)));
+    const f={rooms,occ};
+    for(const r of rooms){
+      const ext=r.cells.some(([x,y])=>D4.some(([dx,dy])=>{ const j=occ.get(K(x+dx,y+dy)); return j===undefined||rooms[j].out; }));
+      if(RT[r.t].win&&!ext) return null;
+      if(r.out&&!r.cells.some(([x,y])=>D4.some(([dx,dy])=>!occ.has(K(x+dx,y+dy))))) return null;
+    }
+    for(const [i,r] of rooms.entries()){
+      const nbT=new Set(); r.cells.forEach(([x,y])=>D4.forEach(([dx,dy])=>{ const j=occ.get(K(x+dx,y+dy)); if(j!==undefined&&j!==i) nbT.add(rooms[j].t); }));
+      if(r.t==='kids'&&nbT.has('master')) return null;
+      if((r.t==='tech'||r.t==='laundry')&&['master','bed','kids','guest','cab'].some(q=>nbT.has(q))) return null;
+    }
+    if(fi===0){ if(!silhouetteOK(f,false)) return null; score+=layoutScore(f); }
+    else {
+      const below=new Set(); lay[0].forEach(r=>r.cells.forEach(cc=>below.add(K(...cc))));
+      if(rooms.some(r=>r.cells.some(cc=>!below.has(K(...cc))))) return null;
+    }
+  }
+  return score;
+}
+function typedLayout(o,type,seed){
+  const R=rng(seed*7919+type.length*131+17);
+  for(let a=0;a<25;a++){
+    const res=typedHouse(o,type,R); if(!res) continue;
+    let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
+    res.Ps.forEach(P=>P.rooms.forEach(r=>r.cells.forEach(([x,y])=>{x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x);y1=Math.max(y1,y);})));
+    if(x1-x0+1>GN||y1-y0+1>GN) continue;
+    const ox=Math.floor((GN-(x1-x0+1))/2)-x0, oy=Math.floor((GN-(y1-y0+1))/2)-y0;
+    const lay=res.Ps.map(P=>P.rooms.map(r=>({t:r.t,name:r.name,parent:r.parent,out:r.out,cells:r.cells.map(([x,y])=>[x+ox,y+oy])})));
+    if(res.stair) lay.stair={x:res.stair.x+ox,y:res.stair.y+oy,open:res.stair.open};
+    const sc=validateLay(lay); if(sc===null) continue;
+    lay.score=sc; lay.meta=res.meta; return lay;
+  }
+  return null;
+}
+// пул: каждый следующий вариант — другой тип контура и другая расстановка зон
+function buildTypedPool(o){
+  const byType=[]; const t0=Date.now();
+  for(const T of HOUSE_TYPES){
+    const seen=new Set(), list=[];
+    for(let s=1;s<=60&&list.length<5&&Date.now()-t0<3200;s++){
+      const lay=typedLayout(o,T.id,s); if(!lay) continue;
+      const sig=signature(lay); if(seen.has(sig)) continue; seen.add(sig); list.push(lay);
+    }
+    list.sort((p,q)=>q.score-p.score);
+    if(list.length) byType.push(list);
+  }
+  // чередуем типы; соседние варианты — разные типы и разное положение входа/террасы
+  const out=[]; let round=0;
+  const ck=m=>m.core.split('/').slice(0,2).join('/'), em=m=>m.core.split('/')[1], zone=m=>m.core.split('/')[0];
+  const differs=(a,b)=>!b||(a.meta.type!==b.meta.type&&em(a.meta)!==em(b.meta)&&zone(a.meta)!==zone(b.meta)&&a.meta.terrace!==b.meta.terrace);
+  const differs2=(a,b)=>!b||(a.meta.type!==b.meta.type&&ck(a.meta)!==ck(b.meta));
+  while(byType.some(l=>l.length)){
+    let added=false;
+    for(const l of byType){
+      if(!l.length) continue;
+      const prev=out[out.length-1];
+      let i=l.findIndex(x=>differs(x,prev)); if(i<0) i=l.findIndex(x=>differs2(x,prev)); if(i<0) i=l.findIndex(x=>!prev||x.meta.type!==prev.meta.type);
+      if(i<0) continue;
+      out.push(l.splice(i,1)[0]); added=true;
+    }
+    if(!added) break;
+    if(++round>4) break;
+  }
+  return out;
+}
+
+// ===== Жилой дом v3: ядро + крылья-«бары» с двусторонней загрузкой =====
+// Холл — ряд y=0 (x=0..w-1). Кухня-гостиная над ним. Под холлом — входная группа: прихожая + гардероб + санузел (+ техпомещение).
+// Крыло-бар продолжает линию холла вбок: короткий коридор, комнаты сверху и снизу, мастер-блок — в торце.
+RT.closet={n:'Гардероб'}; RT.carport={n:'Навес для авто',out:1};
+ZONE.closet='wet';
+const V3_TYPES=[
+  {id:'wings',  name:'С двумя крыльями',                 center:3, arms:[{k:'bar',ld:'both',cap:1},{k:'bar',ld:'both'}]},
+  {id:'L',      name:'Г-образная',                       center:2, arms:[{k:'bar',ld:'bottom',cap:1}]},
+  {id:'T',      name:'Т-образная',                       center:3, arms:[{k:'bar',ld:'bottom',cap:1},{k:'bar',ld:'bottom'}]},
+  {id:'Z',      name:'Z-образная',                       center:2, arms:[{k:'bar',ld:'top',cap:1},{k:'bar',ld:'bottom'}]},
+  {id:'step',   name:'С уступом на входе',               center:2, arms:[{k:'bar',ld:'top',cap:1},{k:'bar',ld:'top'}]},
+  {id:'court',  name:'П-образная с внутренним двориком', center:0, arms:[{k:'living',dir:'up'},{k:'bar',ld:'top',cap:1}]},
+  {id:'asym',   name:'Асимметричная',                    center:3, arms:[{k:'bar',ld:'both',cap:1},{k:'bar',ld:'bottom',serv:1}]},
+  {id:'corner', name:'Г-образная с террасой в углу',     center:0, arms:[{k:'living',dir:'up'},{k:'bar',ld:'bottom',cap:1}]},
+];
+// ширина блоков вдоль коридора (глубина всегда 2 ряда)
+const BW={bed:2,kids:2,guest:2,small:1,bath:1,cab:1,cab2:2,store:1,sauna:2,tech:1};
+function v3House(o,typeId,R){
+  const pick=a=>a[Math.floor(R()*a.length)];
+  const shuffle=a=>{ a=a.slice(); for(let i=a.length-1;i>0;i--){ const j=Math.floor(R()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; };
+  const T=V3_TYPES.find(t=>t.id===typeId); const two=o.floors===2;
+  const dC=T.center?(two?2:Math.min(4,T.center+(R()<.35?1:0))):0;
+  const w=(two||o.beds+o.kids>=2)?4:pick([3,4]);
+  const uv=dC?pick(o.tech?['open','ext','techCorner']:['open','ext']):'arm';
+  const P=newPlan();
+  const hall=P.add(two?'stair':'hall',Array.from({length:w},(_,i)=>[i,0]),null,'Холл');
+  // ---------- кухня-гостиная — одна комната ----------
+  let liv=-1, techDone=false; const kSide=R()<.5?0:w-1;
+  if(dC){
+    const cells=[];
+    for(let y=-dC;y<0;y++) for(let x=0;x<w;x++){ if(uv==='techCorner'&&x===kSide&&y===-1) continue; cells.push([x,y]); }
+    if(uv==='ext'){ const ew=Math.min(w,pick([2,3])), ex=R()<.5?0:w-ew; for(let x=ex;x<ex+ew;x++) cells.push([x,-dC-1]); }
+    liv=P.add('living',cells,hall);
+    if(uv==='techCorner'){ if(P.add('tech',[[kSide,-1]],hall,'Тех. помещение')<0) return null; techDone=true; }
+  }
+  // ---------- программа крыльев ----------
+  const beds=o.beds;
+  const bedU=[]; for(let i=1;i<beds;i++) bedU.push(two?'bed':(i===beds-1&&beds>=3&&R()<.4?'small':'bed'));
+  for(let i=0;i<o.kids;i++) bedU.push('kids');
+  const extra=[]; // не спальни
+  for(let i=0;i<Math.max(0,o.bath-1);i++) extra.push('bath');
+  for(let i=0;i<o.cab;i++) extra.push('cab');
+  if(o.sauna) extra.push('sauna');
+  const band1=!two&&w===4&&R()<.45;
+  const grpCap=band1?0:(w-(two?1:0)-3); // место под техпомещение во входной группе
+  if(o.tech&&!techDone&&(grpCap<1||R()<.35)){ extra.push('tech'); techDone=true; }
+  const arms=T.arms.map(a=>Object.assign({},a));
+  const bigProg=(o.beds+o.kids+o.cab+(o.sauna?1:0)+Math.max(0,o.bath-1))>=5;
+  if(bigProg&&arms.filter(a=>a.k==='bar').length===1){ const b=arms.find(a=>a.k==='bar'); if(b.ld!=='both'&&(dC>=3||!dC)) b.ld='both'; }
+  const sides=shuffle([-1,1]); arms.forEach((a,i)=>a.side=sides[i]);
+  const bars=arms.filter(a=>a.k==='bar'), livArm=arms.find(a=>a.k==='living');
+  if(!dC&&!livArm) return null;
+  bars.forEach(b=>{ b.top=[]; b.bot=[]; });
+  const lens=b=>[b.top.reduce((s,u)=>s+BW[u],0),b.bot.reduce((s,u)=>s+BW[u],0)];
+  // ширина участка ограничивает суммарную длину крыльев
+  const budget=GN-w-(bars.some(b=>b.cap)?2:0)-(livArm?3:0);
+  const totalL=()=>bars.reduce((s2,b)=>s2+Math.max(...lens(b)),0);
+  const fits=(b,side,u)=>{ const [t,bt]=lens(b); const cur=side==='top'?t:bt; if(cur+BW[u]>4) return false; if(side==='top'?b.ld==='bottom':b.ld==='top') return false;
+    const before=Math.max(t,bt), after=Math.max(side==='top'?t+BW[u]:t, side==='top'?bt:bt+BW[u]); return totalL()-before+after<=budget; };
+  const put=(b,u,pref)=>{ for(const sd of pref) if(fits(b,sd,u)){ b[sd==='top'?'top':'bot'].push(u); return true; } return false; };
+  const capBar=bars.find(b=>b.cap);
+  // 2 этажа: в крыльях 1 этажа — гостевая, сауна, кабинет; спальни — наверху
+  let lower=bedU.slice(), service=two?[]:extra.slice();
+  let f2top=[], f2bot=null, f2botCol=null, svc1=[];
+  if(two){
+    // наверху: мастер-блок над гостиной (рядом только санузел/кладовая), одна спальня над входной группой, остальное — в крыльях
+    const f2extra=[]; for(let i=0;i<Math.max(1,o.bath-1);i++) f2extra.push('bath'); for(let i=0;i<o.cab;i++) f2extra.push('cab');
+    if(!dC) return null;
+    const topFree=w-(dC===2?3:2);
+    for(let i=0;i<topFree;i++){ if(dC!==2) return null; f2top.push(f2extra.length?f2extra.shift():'store'); }
+    if(lower.length) f2bot=lower.shift();
+    if(f2extra.length) f2botCol=f2extra.shift();
+    lower=[...lower,...f2extra];
+    // в крыльях первого этажа под спальнями — гостевая, сауна, техпомещение, кладовые
+    if(beds+o.kids>=3) svc1.push('guest'); if(o.sauna) svc1.push('sauna'); if(o.tech&&!techDone){ svc1.push('tech'); techDone=true; }
+  }
+  // мастер-блок в торце крыла (1 этаж); спальни — подальше от торца
+  const sideOrder=b=>b.ld==='both'?shuffle(['top','bot'].map(x=>x==='bot'?'bottom':x)):[b.ld];
+  const others=bars.filter(b=>b!==capBar&&!b.serv), servBars=bars.filter(b=>b.serv);
+  for(const u of shuffle(lower)){
+    let ok=false;
+    for(const b of [...shuffle(others),capBar].filter(Boolean)){ if(put(b,u,sideOrder(b))){ ok=true; break; } }
+    if(!ok) return null;
+  }
+  for(const u of shuffle(service)){
+    let ok=false;
+    for(const b of [...servBars,capBar,...others].filter(Boolean)){ if(put(b,u,sideOrder(b))){ ok=true; break; } }
+    if(!ok){ if(u==='cab'||u==='sauna'||u==='store') continue; if(u==='tech'){ techDone=false; continue; } if(u==='bath'&&!two){ continue; } return null; }
+  }
+  // у торцевого мастер-блока последние комнаты — не спальни (стена к стене с мастер-спальней запрещена)
+  if(capBar&&!two){
+    // мастер-спальня касается только верхней стороны (или единственной загруженной)
+    const touch=capBar.ld==='bottom'?['bot']:['top'];
+    for(const key of touch){
+      const other=key==='top'?'bot':'top', arr=capBar[key];
+      const isBed=u=>['bed','kids','small','guest'].includes(u);
+      if(arr.length&&isBed(arr[arr.length-1])){
+        const i=arr.findIndex(u=>!isBed(u));
+        if(i>=0){ const u=arr.splice(i,1)[0]; arr.push(u); continue; }
+        const j=capBar[other].findIndex(u=>!isBed(u)&&BW[u]===1);
+        if(j>=0&&lens(capBar)[key==='top'?0:1]+1<=4){ arr.push(capBar[other].splice(j,1)[0]); continue; }
+        if(lens(capBar)[key==='top'?0:1]+1<=4) arr.push('store'); else return null;
+      }
+    }
+  }
+  if(false){
+    for(const key of ['top','bot']){
+      const arr=capBar[key]; if(!arr.length) continue;
+      const nb=arr.filter(u=>!['bed','kids','small','guest'].includes(u)), bd=arr.filter(u=>['bed','kids','small','guest'].includes(u));
+      capBar[key]=[...bd,...nb];
+      if(bd.length&&!nb.length){ if(lens(capBar)[key==='top'?0:1]+1<=4) capBar[key].push('store'); else return null; }
+    }
+  }
+  // длина коридора каждого крыла = длинная сторона; короткую добираем кладовой
+  for(const b of bars){
+    let [t,bt]=lens(b);
+    if(!t&&!bt&&!b.cap){ if(two){ put(b,'cab',sideOrder(b)); put(b,'store',sideOrder(b)); [t,bt]=lens(b); } else return null; }
+    let L=Math.max(t,bt,1);
+    if(b.ld!=='bottom') while(lens(b)[0]<L) b.top.push('store');
+    if(b.ld!=='top') while(lens(b)[1]<L) b.bot.splice(b===capBar?b.bot.length:b.bot.length,0,'store');
+    b.L=L;
+  }
+  if(two){
+    for(const b of bars){
+      b.top2=b.top; b.bot2=b.bot;
+      const mirror=seq=>{ const out=[]; for(const u of seq){ const W=BW[u];
+        if(W===2){ const i=svc1.findIndex(q=>BW[q]===2); if(i>=0){ out.push(svc1.splice(i,1)[0]); continue; } }
+        if(W>=1){ let left=W; while(left>0){ const i=svc1.findIndex(q=>BW[q]===1); if(i>=0){ out.push(svc1.splice(i,1)[0]); } else out.push(left===2&&R()<.5?'cab':'store'); left--; if(out[out.length-1]==='cab'&&left>0){ out.pop(); out.push('cab2'); left--; } } } }
+        return out; };
+      b.top=mirror(b.top2); b.bot=mirror(b.bot2);
+      // под крылом 2 этажа без нужных помещений внизу — открытый навес/крытая терраса вместо коридора и кладовок
+      if([...b.top,...b.bot].every(u=>u==='store'||u==='cab'||u==='cab2')&&R()<.85) b.f1open=true;
+    }
+    if(svc1.includes('tech')) techDone=false;
+  }
+  // ---------- крылья ----------
+  let carportUsed=false;
+  for(const b of bars){
+    const xe=b.side<0?0:w-1, X=i=>xe+b.side*i;
+    if(b.f1open){
+      b.corL=b.L; b.endU=null;
+      const cells=[]; for(let i=1;i<=b.L;i++){ cells.push([X(i),0]); if(b.ld!=='bottom') cells.push([X(i),-1],[X(i),-2]); if(b.ld!=='top') cells.push([X(i),1],[X(i),2]); }
+      const t=o.carport&&!carportUsed?'carport':'terrace'; if(t==='carport') carportUsed=true;
+      if(P.add(t,cells,null,t==='terrace'?'Крытая терраса':undefined)<0) return null;
+      continue;
+    }
+    // в одностороннем крыле последняя комната встаёт поперёк — коридор короче на её ширину
+    let endU=null;
+    if(!b.cap&&b.ld!=='both'){ const arr=b.ld==='top'?b.top:b.bot; const last=arr[arr.length-1]; if(last&&!['sauna','store','tech','bath'].includes(last)){ endU=last; } }
+    const corL=b.L-(endU?BW[endU]:0); b.endU=endU;
+    let cor=hall;
+    if(corL>0){ cor=P.add('hall',Array.from({length:corL},(_,i)=>[X(i+1),0]),hall,'Коридор'); if(cor<0) return null; }
+    b.corL=corL;
+    for(const [key,row0,row1] of [['top',-1,-2],['bot',1,2]]){
+      let i=1;
+      for(const [ui,u] of b[key].entries()){
+        if(endU&&ui===b[key].length-1&&((key==='top')===(b.ld==='top'))){
+          const wd=BW[u], xs=[]; for(let j=0;j<wd;j++) xs.push(X(i+j));
+          const t=u==='small'?'bed':u==='cab2'?'cab':u; const cells=[]; xs.forEach(x=>{ cells.push([x,0],[x,row0],[x,row1]); });
+          const nm=u==='kids'?'Детская':u==='guest'?'Гостевая спальня':u==='tech'?'Тех. помещение':undefined;
+          if(P.add(t,cells,cor,nm)<0) return null; i+=wd; continue;
+        }
+        const wd=BW[u], xs=[]; for(let j=0;j<wd;j++) xs.push(X(i+j));
+        if(u==='sauna'){ // предбанник у коридора, сауна и душевая за ним
+          const pr=P.add('pred',xs.map(x=>[x,row0]),cor); const sa=P.add('sauna',[[xs[0],row1]],pr); const sh=P.add('shower',[[xs[1],row1]],pr);
+          if(pr<0||sa<0||sh<0) return null;
+        } else {
+          const t=u==='small'?'bed':u==='store'?'pantry':u==='cab2'?'cab':u;
+          const cells=[]; xs.forEach(x=>{ cells.push([x,row0],[x,row1]); });
+          const nm=u==='store'?'Кладовая':u==='kids'?'Детская':u==='guest'?'Гостевая спальня':u==='tech'?'Тех. помещение':undefined;
+          if(P.add(t,cells,cor,nm)<0) return null;
+        }
+        i+=wd;
+      }
+    }
+    if(b.cap&&!two){
+      const c1=X(b.L+1), c2=X(b.L+2);
+      let m,wd,en;
+      if(b.ld==='both'){ m=P.add('master',[[c1,-1],[c2,-1],[c1,0],[c2,0]],cor); wd=P.add('ward',[[c1,-2],[c2,-2]],m,'Гардероб'); en=P.add('ensuite',[[c1,1],[c2,1],[c1,2],[c2,2]],m,'Мастер-санузел'); }
+      else { const s=b.ld==='top'?-1:1; m=P.add('master',[[c1,0],[c2,0],[c1,s],[c2,s]],cor); wd=P.add('ward',[[c1,2*s]],m,'Гардероб'); en=P.add('ensuite',[[c2,2*s]],wd,'Мастер-санузел'); }
+      if(m<0||wd<0||en<0) return null;
+      if(beds===1){ P.rooms[m].name='Спальня'; }
+    }
+  }
+  if(livArm){
+    const xe=livArm.side<0?0:w-1, L=pick([3,4]); const cells=[];
+    for(let y=1-L;y<=0;y++) for(let i=1;i<=3;i++) cells.push([xe+livArm.side*i,y]);
+    liv=P.add('living',cells,hall); if(liv<0) return null; livArm.L=L;
+  }
+  // ---------- входная группа: прихожая, рядом гардероб и санузел ----------
+  const grp=R()<.5?['closet','prih','bath']:['bath','prih','closet'];
+  if(o.tech&&!techDone){ if(grp[0]==='bath') grp.unshift('tech'); else grp.push('tech'); techDone=true; }
+  let cells, ids={};
+  let stairX=-1;
+  if(two){
+    // лестница — в холле над кладовой под лестницей, которая открывается в прихожую
+    const free=[]; for(let x=0;x<w;x++){ const endBar=(x===0&&bars.some(b=>b.side<0))||(x===w-1&&bars.some(b=>b.side>0))||(livArm&&(x===(livArm.side<0?0:w-1))); if(!endBar) free.push(x); }
+    const mid=free.filter(x=>x>0&&x<w-1); if(!mid.length) return null; stairX=pick(mid);
+  }
+  if(band1&&!two){
+    const W1={closet:1,prih:2,bath:1,tech:1};
+    const tot=grp.reduce((s,c)=>s+W1[c],0); if(tot>w) return null;
+    let x=R()<.5?0:w-tot;
+    for(const c of grp){ const cs=[]; for(let j=0;j<W1[c];j++) cs.push([x+j,1]); ids[c]=P.add(c,cs,c==='prih'?hall:null,c==='bath'?'Гостевой санузел':c==='tech'?'Тех. помещение':undefined); if(ids[c]<0) return null; x+=W1[c]; }
+  } else {
+    const tot=two?grp.length+1:grp.length; if(tot>w) return null;
+    let xs=[]; for(let x=0;x<w;x++) xs.push(x);
+    if(two){ // прихожая 2×2 под лестницей, гардероб и санузел по сторонам
+      const nb=[stairX-1,stairX+1].filter(x=>x>0&&x<w-1); if(!nb.length) return null;
+      const px2=pick(nb), pxs=[Math.min(stairX,px2),Math.max(stairX,px2)];
+      const pr=P.add('prih',[[pxs[0],1],[pxs[1],1],[pxs[0],2],[pxs[1],2]],hall); if(pr<0) return null; ids.prih=pr;
+      const L=pxs[0]-1, Rr=pxs[1]+1; const sidesX=[L,Rr].filter(x=>x>=0&&x<w);
+      const items=grp.filter(c=>c!=='prih');
+      if(sidesX.length<2&&items.length) return null;
+      const ord=R()<.5?sidesX:sidesX.slice().reverse();
+      // гардероб и санузел — вплотную к прихожей, техпомещение — дальше
+      const main=items.filter(c=>c!=='tech'); if(main.length>ord.length) return null;
+      main.forEach((c,i)=>{ ids[c]=P.add(c,[[ord[i],1],[ord[i],2]],null,c==='bath'?'Гостевой санузел':undefined); });
+      if(items.includes('tech')){ const tx=ord[0]===L?L-1:Rr+1; if(tx<0||tx>=w) return null; ids.tech=P.add('tech',[[tx,1],[tx,2]],null,'Тех. помещение'); }
+    } else {
+      let x0=R()<.5?0:w-tot; if(R()<.3) x0=Math.floor((w-tot)/2);
+      grp.forEach((c,i)=>{ ids[c]=P.add(c,[[x0+i,1],[x0+i,2]],c==='prih'?hall:null,c==='bath'?'Гостевой санузел':c==='tech'?'Тех. помещение':undefined); });
+    }
+    if(Object.values(ids).some(v=>v<0)) return null;
+  }
+  const prih=ids.prih;
+  // гардероб, санузел и техпомещение открываются в прихожую (если соседи) или в холл
+  const adj=(a,b)=>P.rooms[a].cells.some(([x,y])=>D4.some(([dx,dy])=>P.occ.get(K(x+dx,y+dy))===b));
+  for(const c of ['closet','bath','tech']){ if(ids[c]===undefined) continue; P.rooms[ids[c]].parent=adj(ids[c],prih)?prih:hall; }
+  if(ids.under!==undefined) P.rooms[ids.under].parent=prih;
+  if(!adj(ids.closet,prih)||!adj(ids.bath,prih)) return null;
+  P.rooms[hall].parent=prih;
+  // крыльцо и навес для авто
+  const pc=P.rooms[prih].cells, py=Math.max(...pc.map(c=>c[1]))+1;
+  const porch=pc.filter(c=>c[1]===py-1).map(([x])=>[x,py]);
+  if(P.add('porch',porch,prih)<0) return null;
+  if(o.carport&&!carportUsed){
+    const px=Math.min(...porch.map(c=>c[0])), pr=Math.max(...porch.map(c=>c[0]));
+    const opts=[]; for(const sd of [-1,1]){ const x0=sd<0?px-3:pr+1; const cs=[]; for(let y=py;y<py+2;y++) for(let x=x0;x<x0+3;x++) cs.push([x,y]); if(cs.every(c=>!P.occ.has(K(...c)))) opts.push(cs); }
+    if(opts.length) P.add('carport',pick(opts),null);
+  }
+  // ---------- терраса ----------
+  let terW='';
+  if(o.terrace){
+    let cells=[];
+    if(livArm){
+      const top=1-livArm.L;
+      if(typeId==='court'){ for(let y=Math.max(top,-2);y<0;y++) for(let x=0;x<w;x++) if(!P.occ.has(K(x,y))) cells.push([x,y]); terW='во дворике'; }
+      else { for(let y=-2;y<0;y++) for(let x=0;x<w;x++) if(!P.occ.has(K(x,y))) cells.push([x,y]); terW='во внутреннем углу'; }
+    } else {
+      const td=pick([1,2]), lc=P.rooms[liv].cells, ty=Math.min(...lc.map(c=>c[1]));
+      const opts=['back','back','side'];
+      const ch=pick(opts);
+      if(ch==='back'){ lc.filter(c=>c[1]===ty).forEach(([x])=>{ for(let k=1;k<=td;k++) cells.push([x,ty-k]); }); terW='сзади, у кухни-гостиной'; }
+      else { const sd=pick([-1,1]); const xx=sd<0?-1:w; for(let y=-dC;y<0;y++){ cells.push([xx,y]); cells.push([xx+sd,y]); } terW='сбоку от кухни-гостиной'; }
+      cells=cells.filter(c=>!P.occ.has(K(...c)));
+    }
+    if(cells.length>12) cells=cells.slice(0,12);
+    if(cells.length>=2&&P.add('terrace',cells,liv)<0) return null;
+  }
+  const meta={type:typeId,core:uv+'/'+(band1?'row':'col'),entry:'',terrace:terW,carport:P.rooms.some(r=>r.t==='carport'),sauna:P.rooms.some(r=>r.t==='sauna')};
+  if(!two) return {Ps:[P],meta};
+  // ---------- 2 этаж ----------
+  const P2=newPlan();
+  const h2=P2.add('stair',Array.from({length:w},(_,i)=>[i,0]),null,'Коридор');
+  const sw=dC===2?3:2; let x=R()<.5?0:w-sw;
+  let mId;
+  if(dC===2){ const mx=x===0?0:x+1, wx=x===0?2:x; mId=P2.add('master',[[mx,-2],[mx+1,-2],[mx,-1],[mx+1,-1]],h2); const wd=P2.add('ward',[[wx,-2]],mId,'Гардероб'), en=P2.add('ensuite',[[wx,-1]],wd,'Мастер-санузел'); if(mId<0||wd<0||en<0) return null; }
+  else { mId=P2.add('master',[[x,-2],[x+1,-2],[x,-1],[x+1,-1]],h2); const wd=P2.add('ward',[[x,-3]],mId,'Гардероб'), en=P2.add('ensuite',[[x+1,-3]],mId,'Мастер-санузел'); if(mId<0||wd<0||en<0) return null; }
+  for(let xx=0;xx<w;xx++){ if(P2.occ.has(K(xx,-1))) continue; const c=f2top.shift()||'store'; if(P2.add(c==='store'?'pantry':c,[[xx,-2],[xx,-1]],h2,c==='store'?'Кладовая':undefined)<0) return null; }
+  // над входной группой (кроме ячейки под лестницей)
+  const bcols=[]; for(let xx=0;xx<w;xx++) if(xx!==stairX&&P.occ.has(K(xx,1))&&P.occ.has(K(xx,2))) bcols.push(xx);
+  const used=new Set();
+  if(f2bot){ const xx=bcols.find(c=>bcols.includes(c+1)); if(xx===undefined) return null;
+    if(P2.add(f2bot,[[xx,1],[xx+1,1],[xx,2],[xx+1,2]],h2,f2bot==='kids'?'Детская':undefined)<0) return null; used.add(xx); used.add(xx+1); }
+  for(const xx of bcols){ if(used.has(xx)) continue; const c=f2botCol||'store'; f2botCol=null; if(P2.add(c==='store'?'pantry':c,[[xx,1],[xx,2]],h2,c==='store'?'Кладовая':undefined)<0) return null; }
+  // крылья 2 этажа — точно над крыльями 1 этажа
+  for(const b of bars){
+    const xe=b.side<0?0:w-1, X=i=>xe+b.side*i;
+    let cor=h2; if(b.corL>0){ cor=P2.add('hall',Array.from({length:b.corL},(_,i)=>[X(i+1),0]),h2,'Коридор'); if(cor<0) return null; }
+    for(const [key,row0,row1] of [['top2',-1,-2],['bot2',1,2]]){
+      let i=1; const arr=b[key]||[];
+      arr.forEach((u,ui)=>{
+        const wd=BW[u], xs=[]; for(let j=0;j<wd;j++) xs.push(X(i+j));
+        const isEnd=b.endU&&ui===arr.length-1&&((key==='top2')===(b.ld==='top'));
+        const cells=[]; xs.forEach(xq=>{ if(isEnd) cells.push([xq,0]); cells.push([xq,row0],[xq,row1]); });
+        const t=u==='small'?'bed':u==='store'?'pantry':u==='sauna'?'pantry':u;
+        if(P2.add(t,cells,cor,t==='pantry'?'Кладовая':u==='kids'?'Детская':undefined)<0) x=-999;
+        i+=wd;
+      });
+      if(x===-999) return null;
+    }
+  }
+  if(!P2.rooms.some(r=>r.t==='bath')) return null;
+  if(o.balcony){ const mc=P2.rooms[mId].cells; const ty=Math.min(...mc.map(c=>c[1])); const bc=mc.filter(c=>c[1]===ty).map(([xx])=>[xx,ty-1]); if(bc.every(c=>P.occ.has(K(...c)))) P2.add('balcony',bc,mId); }
+  const open=(stairX>0&&P.rooms[hall].cells.some(c=>c[0]===stairX-1))?'w':'e';
+  return {Ps:[P,P2],meta,stair:{x:stairX,y:0,open}};
+}
+// доля коридоров и холлов
+function circShare(rooms){
+  let c=0,t=0; rooms.forEach(r=>{ if(r.out) return; t+=r.cells.length; if(r.t==='hall'||r.t==='stair') c+=r.cells.length; }); return t?c/t:0;
+}
+function v3Validate(lay){
+  let score=0;
+  for(let fi=0;fi<lay.length;fi++){
+    const rooms=lay[fi], occ=new Map(); rooms.forEach((r,i)=>r.cells.forEach(cc=>occ.set(K(...cc),i)));
+    const f={rooms,occ};
+    if(circShare(rooms)>(lay.length>1?0.26:0.2)) return null;         // коридоры и холлы — не больше ~20% площади
+    for(const r of rooms){
+      const ext=r.cells.some(([x,y])=>D4.some(([dx,dy])=>{ const j=occ.get(K(x+dx,y+dy)); return j===undefined||rooms[j].out; }));
+      if(RT[r.t].win&&!ext) return null;
+      if(r.out&&!r.cells.some(([x,y])=>D4.some(([dx,dy])=>!occ.has(K(x+dx,y+dy))))) return null;
+    }
+    for(const [i,r] of rooms.entries()){
+      const nbT=new Set(); r.cells.forEach(([x,y])=>D4.forEach(([dx,dy])=>{ const j=occ.get(K(x+dx,y+dy)); if(j!==undefined&&j!==i) nbT.add(rooms[j].t); }));
+      if(r.t==='master'&&['bed','kids','guest'].some(q=>nbT.has(q))) return null;   // мастер-спальня — не стена к стене с другой спальней
+      if((r.t==='tech'||r.t==='laundry')&&['master','bed','kids','guest','cab'].some(q=>nbT.has(q))) return null;
+      if(r.t==='prih'&&fi===0&&(!nbT.has('closet')||!nbT.has('bath'))) return null; // у прихожей — гардероб и санузел
+    }
+    if(fi===0){ if(!silhouetteOK(f,false)) return null; score+=layoutScore(f)-circShare(rooms)*20; }
+    else { const below=new Set(); lay[0].forEach(r=>r.cells.forEach(cc=>below.add(K(...cc)))); if(rooms.some(r=>r.cells.some(cc=>!below.has(K(...cc))))) return null; }
+  }
+  return score;
+}
+function v3Layout(o,typeId,seed){
+  const R=rng(seed*104729+typeId.length*977+3);
+  for(let a=0;a<30;a++){
+    const res=v3House(o,typeId,R); if(!res) continue;
+    let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
+    res.Ps.forEach(P=>P.rooms.forEach(r=>r.cells.forEach(([x,y])=>{x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x);y1=Math.max(y1,y);})));
+    if(x1-x0+1>GN||y1-y0+1>GN) continue;
+    const ox=Math.floor((GN-(x1-x0+1))/2)-x0, oy=Math.floor((GN-(y1-y0+1))/2)-y0;
+    const lay=res.Ps.map(P=>P.rooms.map(r=>({t:r.t,name:r.name,parent:r.parent,out:r.out,cells:r.cells.map(([x,y])=>[x+ox,y+oy])})));
+    if(res.stair) lay.stair={x:res.stair.x+ox,y:res.stair.y+oy,open:res.stair.open};
+    const sc=v3Validate(lay); if(sc===null) continue;
+    lay.score=sc; lay.meta=res.meta; return lay;
+  }
+  return null;
+}
+function buildV3Pool(o){
+  const byType=[]; const t0=Date.now();
+  for(const T of V3_TYPES){
+    const seen=new Set(), list=[];
+    for(let s=1;s<=60&&list.length<4&&Date.now()-t0<3500;s++){
+      const lay=v3Layout(o,T.id,s); if(!lay) continue;
+      const sig=signature(lay); if(seen.has(sig)) continue; seen.add(sig); list.push(lay);
+    }
+    list.sort((p,q)=>q.score-p.score);
+    if(list.length) byType.push(list);
+  }
+  const out=[];
+  const differs=(a,b)=>!b||(a.meta.type!==b.meta.type&&a.meta.core!==b.meta.core&&a.meta.terrace!==b.meta.terrace);
+  for(let round=0;round<6&&byType.some(l=>l.length);round++){
+    for(const l of byType){ if(!l.length) continue; const prev=out[out.length-1];
+      let i=l.findIndex(x=>differs(x,prev)); if(i<0) i=l.findIndex(x=>!prev||x.meta.type!==prev.meta.type); if(i<0) continue;
+      out.push(l.splice(i,1)[0]); }
+  }
+  return out;
+}
+
+// ---------- Программа помещений ----------
+const RS=(t,shapes,parents,extra)=>Object.assign({t,shapes,parents:parents||[]},extra||{});
+const OUT={out:1};
+function houseDefaults(o){ const b=o.beds; return {kids:0,cab:b>=3?1:0,bath:o.floors===2?2:(b>=3?2:1),tech:1,sauna:b>=3?1:0,carport:b>=3?1:0,terrace:1,balcony:o.floors===2?1:0}; }
+function buildProgram(cat,o){
+  if(cat==='house'){
+    const beds=o.beds, nBed=beds+o.kids;
+    const COR=['hall','stair'];
+    // мастер-спальня: вход только из коридора, гардероб рядом, свой санузел за гардеробом
+    const master=RS('master',[[2,2]],COR,beds===1?{name:'Спальня'}:{});
+    const priv=[master, RS('ward',[[1,1]],['master'])];
+    if(beds>=2) priv.push(RS('ensuite',[[1,1],[1,2]],['ward','master']));
+    for(let i=1;i<beds;i++) priv.push(RS('bed',(i<beds-1||beds===2)?[[2,2]]:[[1,2],[2,2]],[...COR,'prih']));
+    for(let i=0;i<o.kids;i++) priv.push(RS('kids',[[2,2]],[...COR,'prih'],{name:'Детская'}));
+    const livingShapes=nBed<=2?[[2,4],[3,3]]:nBed<=4?[[3,3],[2,4],[3,4]]:[[3,4],[3,3]];
+    const terrace=o.terrace?[RS('terrace',[[3,2],[4,2],[2,3],[3,1]],['living'],OUT)]:[];
+    const sauna=o.sauna?[RS('pred',[[1,1],[1,2]],['prih','hall','stair'],{opt:1}), RS('sauna',[[1,1]],['pred'],{opt:1}), RS('shower',[[1,1]],['pred'],{opt:1})]:[];
+    if(o.floors===1){
+      const nn=nBed+o.cab;
+      const f1=[RS('living',livingShapes,[]), RS('prih',[[1,2]],['living']), RS('porch',[[2,1],[1,1]],['prih'],OUT),
+        RS('hall',nn<=2?[[1,2],[1,3]]:nn<=4?[[1,3],[1,4]]:[[1,4]],['prih']), ...priv];
+      // гостевой санузел — у прихожей; остальные — в коридоре у спален
+      for(let i=0;i<o.bath;i++) f1.push(RS('bath',[[1,1]],i===0&&o.bath>1?['prih','hall']:['hall','prih','kids','bed']));
+      if(o.tech) f1.push(RS('tech',[[1,2],[1,1]],['prih','living'],{name:'Тех. помещение'}));
+      for(let i=0;i<o.cab;i++) f1.push(RS('cab',[[1,2]],['hall','prih','living']));
+      f1.push(...sauna, ...terrace);
+      return {f1,f2:null,entry:'prih',house:1};
+    }
+    // 2 этажа: лестница в одну ячейку в холле, наверху — коридор (не длиннее 4 ячеек) и спальни
+    const f2=[RS('stair',[[1,1]],[],{name:'Коридор'}), RS('corr',[[1,2],[1,3],[2,1]],['stair']), ...priv];
+    for(let i=0;i<Math.max(1,o.bath-1);i++) f2.push(RS('bath',[[1,1]],['stair','kids','bed']));
+    for(let i=0;i<o.cab;i++) f2.push(RS('cab',[[1,2]],['stair'],{opt:1}));
+    if(o.balcony) f2.push(RS('balcony',[[2,1],[2,2],[1,1]],['master'],OUT));
+    const f1=[RS('living',nBed<=2?[[3,3],[2,4]]:[[3,4],[3,3],[2,5]],['stair','prih']), RS('prih',[[1,2]],['stair']), RS('porch',[[2,1],[1,1]],['prih'],OUT),
+      RS('pantry',[[1,1]],['stair'],{name:'Кладовая'})];
+    if(o.tech) f1.push(RS('tech',[[1,2],[1,1]],['prih','living'],{name:'Тех. помещение'}));
+    f1.push(RS('bath',[[1,1]],['stair','prih'],{name:'Гостевой санузел'}));
+    if(nBed>=3) f1.push(RS('guest',[[2,2]],['stair'],{name:'Гостевая спальня'}));
+    f1.push(...sauna, ...terrace);
+    return {f1,f2,entry:'prih',house:1};
+  }
+  if(cat==='commercial') return buildCommercial(o);
+  const f1=[RS('tour',o.beds?(o.guests>=6?[[2,2]]:[[2,1]]):[[2,1],[2,2]],[],{name:o.beds?'Гостиная':'Студия'})];
+  if(o.terrace) f1.push(RS('terrace',[[2,1],[3,1],[2,2]],['tour'],OUT));
+  for(let i=0;i<o.beds;i++) f1.push(RS('bed',[[1,2]],['tour']));
+  for(let i=0;i<o.bath;i++) f1.push(RS('bath',[[1,1]],['tour']));
+  return {f1,f2:null,entry:'tour'};
+}
+
+// ===== Коммерческие здания (≈100–500 м²) =====
+Object.assign(RT,{
+  lobby:{n:'Холл / ресепшн'}, doc:{n:'Кабинет врача',win:1}, proc:{n:'Процедурная'},
+  klass:{n:'Учебный класс',win:1}, aud:{n:'Актовый зал',win:1}, teach:{n:'Учительская',win:1},
+  pool:{n:'Бассейн',win:1}, hammam:{n:'Хаммам'}, lockers:{n:'Раздевалка'}, relax:{n:'Зона отдыха',win:1}, massage:{n:'Массажный кабинет',win:1},
+  wh:{n:'Складское помещение'}, workshop:{n:'Мастерская',win:1}, elec:{n:'Электрощитовая'}, boiler:{n:'Котельная'},
+  bar:{n:'Бар'}, hot:{n:'Горячий цех',win:1}, prep:{n:'Заготовочный цех'}, wash:{n:'Моечная'}, foodst:{n:'Склад продуктов'},
+  ramp:{n:'Рампа',out:1},
+});
+// счётчики панели: [ключ, название, подпись, мин, макс, значения по размерам s/m/l]
+const COM_SPEC={
+  clinic:{name:'Клиника',sub:'кабинеты врачей, процедурные',rows:[['doc','Кабинеты врачей','~10 м² каждый',1,14,[3,7,10]],['proc','Процедурные','',0,4,[1,2,3]],['bath','Санузлы','для пациентов и персонала',1,6,[2,3,4]],['staff','Комната персонала','',0,1,[1,1,1]]]},
+  edu:{name:'Образовательный центр',sub:'учебные классы, актовый зал',rows:[['klass','Учебные классы','~29 м² каждый',1,10,[2,5,7]],['aud','Актовый зал','',0,1,[0,0,1]],['teach','Учительская','',0,1,[1,1,1]],['bath','Санузлы','',1,6,[2,3,4]]]},
+  office:{name:'Офис',sub:'open space, переговорные, кабинеты',rows:[['meet','Переговорные','',0,4,[1,2,3]],['cab','Кабинеты','',0,8,[1,3,6]],['bath','Санузлы','',1,6,[2,3,4]],['kitchen','Кухня','для сотрудников',0,1,[1,1,1]]]},
+  spa:{name:'Спа',sub:'бассейн, хаммам, массаж',rows:[['massage','Массажные кабинеты','',1,8,[2,4,5]],['pool','Бассейн','',0,1,[0,1,1]],['hammam','Хаммам и сауна','',0,1,[1,1,1]],['bath','Санузлы','',1,6,[2,2,3]]]},
+  show:{name:'Шоурум',sub:'выставочный зал, склад',rows:[['storage','Склад','',0,3,[1,1,2]],['cab','Кабинеты менеджеров','',0,4,[1,2,3]],['bath','Санузлы','',1,4,[1,2,2]]]},
+  wh:{name:'Склад',sub:'складское помещение, офис',rows:[['cab','Офис склада','',0,3,[1,1,2]],['bath','Санузлы','',1,4,[1,2,2]],['ramp','Рампа','погрузка у ворот',0,1,[1,1,1]]]},
+  tech:{name:'Техническое помещение',sub:'мастерские, котельная, щитовая',rows:[['workshop','Мастерские','',1,6,[1,2,3]],['storage','Склад','',0,3,[1,1,2]],['bath','Санузлы','',1,4,[1,2,2]]]},
+  rest:{name:'Ресторан',sub:'обеденный зал, кухня, бар',rows:[['bar','Бар','',0,1,[1,1,1]],['bath','Санузлы','для гостей',1,6,[2,3,4]],['foodst','Склады продуктов','',1,3,[1,1,2]],['terrace','Летняя веранда','',0,1,[1,1,1]]]},
+};
+const COM_SIZES={s:['~120 м²','небольшой'],m:['~250 м²','средний'],l:['~450 м²','большой']};
+function comDefaults(purpose,size){ const i={s:0,m:1,l:2}[size]; const o={}; COM_SPEC[purpose].rows.forEach(r=>o[r[0]]=r[5][i]); return o; }
+function buildCommercial(o){
+  const s={s:0,m:1,l:2}[o.size], P=(t,shapes,parents,extra)=>Object.assign({t,shapes,parents:parents||[]},extra||{});
+  const pick=(a)=>a[s]; const f1=[];
+  const rep=(n,f)=>{ for(let i=0;i<n;i++) f1.push(f(i)); };
+  const entry=(par)=>{ f1.push(P('prih',[[1,2],[2,1]],[par],{name:'Тамбур'}), P('porch',[[2,1]],['prih'],{out:1})); };
+  const cor=(n,par)=>rep(n,i=>P('hall',[[1,6],[1,5],[1,4]],[par,'hall'],{name:'Коридор',opt:i>0?1:0}));
+  const sanit=(n,par)=>rep(n,()=>P('bath',[[1,1]],par));
+  switch(o.purpose){
+    case 'clinic':
+      f1.push(P('lobby',pick([[[3,2]],[[4,3]],[[5,3]]]),[])); entry('lobby'); cor(pick([2,3,4]),'lobby');
+      rep(o.doc,()=>P('doc',[[1,2]],['hall','lobby'])); rep(o.proc,()=>P('proc',[[1,2]],['hall','lobby']));
+      sanit(o.bath,['hall','lobby']); if(o.staff) f1.push(P('staff',[[1,2]],['hall'])); f1.push(P('tech',[[1,1]],['hall','prih'],{name:'Тех. помещение'}));
+      break;
+    case 'edu':
+      f1.push(P('lobby',pick([[[3,2]],[[4,2]],[[4,3]]]),[])); entry('lobby'); cor(pick([2,3,4]),'lobby');
+      if(o.aud) f1.push(P('aud',[[4,3]],['lobby','hall']));
+      rep(o.klass,()=>P('klass',[[2,3]],['hall','lobby'])); if(o.teach) f1.push(P('teach',[[1,2]],['hall','lobby']));
+      sanit(o.bath,['hall','lobby']); f1.push(P('tech',[[1,1]],['hall','prih'],{name:'Тех. помещение'}));
+      break;
+    case 'office':
+      f1.push(P('office',pick([[[4,3]],[[5,4],[6,3]],[[6,5],[7,4]]]),[])); f1.push(P('lobby',[[2,2]],['office'],{name:'Ресепшн'})); entry('lobby');
+      if(s>0) cor(s,'lobby');
+      rep(o.meet,()=>P('meet',[[2,2]],['office','hall','lobby'])); rep(o.cab,()=>P('cab',[[1,2]],['hall','office','lobby']));
+      if(o.kitchen) f1.push(P('kitchen',[[2,2]],['office','hall'])); sanit(o.bath,['hall','lobby']); f1.push(P('tech',[[1,1]],['hall','lobby'],{name:'Тех. помещение'}));
+      break;
+    case 'spa':
+      f1.push(P('lobby',pick([[[3,2]],[[4,2]],[[4,3]]]),[],{name:'Ресепшн'})); entry('lobby'); cor(pick([1,2,3]),'lobby');
+      f1.push(P('lockers',[[2,2]],['lobby','hall'],{name:'Раздевалка жен.'}), P('lockers',[[2,2]],['lobby','hall'],{name:'Раздевалка муж.'}));
+      if(o.pool) f1.push(P('pool',pick([[[3,4]],[[3,4]],[[4,4]]]),['lockers']));
+      if(o.hammam){ f1.push(P('hammam',[[1,2]],['relax','pool','lockers']), P('sauna',[[1,1]],['relax','pool','lockers'])); }
+      f1.push(P('relax',pick([[[2,2]],[[3,2]],[[3,3]]]),['lobby','hall']));
+      rep(o.massage,()=>P('massage',[[1,2]],['hall','lobby'])); sanit(o.bath,['hall','lobby']);
+      f1.push(P('tech',[[1,2]],['hall','lobby'],{name:'Тех. помещение'}), P('laundry',[[1,1]],['hall','lobby']));
+      break;
+    case 'show':
+      f1.push(P('shop',pick([[[4,4]],[[6,4],[5,5]],[[8,6],[7,7]]]),[],{name:'Выставочный зал'})); entry('shop');
+      rep(o.storage,()=>P('storage',pick([[[2,2]],[[2,3]],[[3,3]]]),['shop'])); rep(o.cab,()=>P('cab',[[1,2]],['shop']));
+      sanit(o.bath,['shop','storage']); f1.push(P('staff',[[1,2]],['storage','shop']));
+      break;
+    case 'wh':
+      f1.push(P('wh',pick([[[5,4]],[[7,6],[8,5]],[[10,8],[9,9]]]),[])); f1.push(P('prih',[[1,2]],['wh'],{name:'Тамбур'}), P('porch',[[2,1]],['prih'],{out:1}));
+      rep(o.cab,()=>P('cab',[[2,2]],['prih','wh'],{name:'Офис склада'})); sanit(o.bath,['prih','wh']); f1.push(P('staff',[[1,2]],['prih','wh']));
+      if(o.ramp) f1.push(P('ramp',[[3,1],[4,1]],['wh'],{out:1}));
+      break;
+    case 'tech':
+      f1.push(P('lobby',[[2,2]],[],{name:'Холл'})); entry('lobby'); cor(pick([1,2,2]),'lobby');
+      rep(o.workshop,()=>P('workshop',pick([[[3,3]],[[3,4]],[[4,4]]]),['hall','lobby']));
+      f1.push(P('boiler',[[2,2]],['hall','lobby']), P('elec',[[1,1]],['hall','lobby']));
+      rep(o.storage,()=>P('storage',[[2,2]],['hall','workshop'])); sanit(o.bath,['hall','lobby']); f1.push(P('staff',[[1,2]],['hall','lobby']));
+      break;
+    case 'rest':
+      f1.push(P('cafe',pick([[[4,4]],[[6,4],[5,5]],[[7,6],[8,5]]]),[],{name:'Обеденный зал'})); entry('cafe');
+      if(o.bar) f1.push(P('bar',[[2,1],[3,1]],['cafe']));
+      f1.push(P('hot',pick([[[2,3]],[[3,3]],[[3,4]]]),['cafe'],{name:'Горячий цех'}), P('prep',[[2,2]],['hot']), P('wash',[[1,2]],['hot','cafe']));
+      rep(o.foodst,()=>P('foodst',[[1,2]],['prep','hot'])); f1.push(P('staff',[[1,2]],['hot','prep']));
+      sanit(o.bath,['cafe','prih']); if(o.terrace) f1.push(P('veranda',pick([[[4,2]],[[5,2]],[[6,2]]]),['cafe'],{out:1}));
+      break;
+  }
+  return {f1,f2:null,entry:'prih',maxExt:4};
+}
+
+// ---------- Генератор → проект ----------
+function stairOf(fl){ const st=fl.find(r=>r.t==='stair'); return st?st.cells.slice(0,2):null; }
+const OPEN_PAIR=()=>false; // холл отделён от кухни-гостиной стеной с широкой дверью
+function layoutToFloors(lay){
+  const res=lay.map(()=>newFloor());
+  lay.forEach((rooms,fi)=>{
+    const F=res[fi], owner=new Map();
+    rooms.forEach((r,i)=>r.cells.forEach(c=>{ const k=key(c[0],c[1]); if(r.out) F.ter.add(k); else { F.cells.add(k); owner.set(k,i);} }));
+    owner.forEach((i,k)=>{
+      const [x,y]=k.split(',').map(Number);
+      [[1,0],[0,1]].forEach(([dx,dy])=>{
+        const j=owner.get(key(x+dx,y+dy));
+        if(j===undefined||j===i) return;
+        if(OPEN_PAIR(rooms[i].t,rooms[j].t)) return; // кухня-гостиная открыта в холл
+        F.walls.add(edgeKey(x,y,x+dx,y+dy));
+      });
+    });
+  });
+  // лестница в одну ячейку
+  if(lay.stair&&lay.length>1){
+    const s=lay.stair;
+    res[0].stairs=[{x:s.x,y:s.y,open:s.open,turn:((s.x+s.y)%2)?1:-1}];
+  }
+  // подписи
+  lay.forEach((rooms,fi)=>{
+    const F=res[fi], stairSet={};
+    const bands=[...(res[fi].stairs||[]),...(fi>0?res[fi-1].stairs||[]:[])];
+    bands.forEach(st=>stairCells(st).forEach(([x,y])=>stairSet[key(x,y)]=1));
+    rooms.forEach(r=>{
+      const cs=r.cells, cx=cs.reduce((s,c)=>s+c[0]+.5,0)/cs.length, cy=cs.reduce((s,c)=>s+c[1]+.5,0)/cs.length;
+      const sorted=cs.slice().sort((p,q)=>Math.hypot(p[0]+.5-cx,p[1]+.5-cy)-Math.hypot(q[0]+.5-cx,q[1]+.5-cy));
+      const c=sorted.find(c=>!stairSet[key(c[0],c[1])])||sorted[0];
+      F.labels.push({x:c[0]+.5,y:c[1]+.5,t:r.name,w:1});
+    });
+  });
+  return res;
+}
+
+const WIN={
+  normal:{type:'window',kind:'normal',w:1400,h:1500,sill:850},
+  floor:{type:'window',kind:'floor',w:1800,h:2400,sill:0},
+  vitr:{type:'window',kind:'floor',w:2000,h:2500,sill:0},
+  small:{type:'window',kind:'normal',w:600,h:600,sill:1500},
+  kitchen:{type:'window',kind:'normal',w:1200,h:1400,sill:900},
+  office:{type:'window',kind:'normal',w:1400,h:1600,sill:800},
+};
+function windowPlan(type,cells){
+  switch(type){
+    case 'living':  return {list:['floor','floor'],rest:'normal',max:99};
+    case 'kitchen': return {list:[],rest:'kitchen',max:2};
+    case 'master':  return {list:['floor'],rest:'normal',max:2};
+    case 'bed': case 'kids': case 'guest': case 'hobby': return {list:[],rest:'normal',max:Math.ceil(cells/2)};
+    case 'cab':     return {list:[],rest:'normal',max:1};
+    case 'bath': case 'ensuite': return {list:[],rest:'small',max:1};
+    case 'office':  return {list:[],rest:'office',max:99};
+    case 'meet':    return {list:[],rest:'floor',max:2};
+    case 'tour':    return {list:[],rest:'floor',max:99};
+    case 'cafe':    return {list:[],rest:'floor',max:99};
+    case 'shop':    return {list:['vitr','vitr','vitr'],rest:'normal',max:6};
+    case 'lobby':   return {list:['vitr'],rest:'office',max:3};
+    case 'doc': case 'proc': case 'teach': case 'massage': case 'hot': return {list:[],rest:'office',max:Math.max(1,Math.ceil(cells/2))};
+    case 'klass': case 'workshop': return {list:[],rest:'office',max:3};
+    case 'aud': case 'relax': return {list:[],rest:'floor',max:3};
+    case 'pool':    return {list:[],rest:'floor',max:3};
+    case 'wh':      return {list:[],rest:'small',max:4};
+    default:        return null;
+  }
+}
+function placeOpenings(lay,entryType){
+  lay.forEach((rooms,f)=>{
+    const F=floors[f], segs=wallSegments(f);
+    const bands=stairBands(f).concat(f>0?stairBands(f-1):[]);
+    const rect=(ek,o)=>{
+      const s=segs.get(ek), horiz=s.z1===s.z2, [u0,u1]=openingSpan(o);
+      const start=(horiz?s.x1:s.z1)*S, line=(horiz?s.z1:s.x1)*S, a0=start+u0*S, a1=start+u1*S, d=0.55;
+      return horiz?{x0:a0,x1:a1,z0:line-d,z1:line+d}:{x0:line-d,x1:line+d,z0:a0,z1:a1};
+    };
+    const hit=r=>bands.some(b=>r.x0<b.x1&&r.x1>b.x0&&r.z0<b.z1&&r.z1>b.z0);
+    const tryPlace=(ek,proto,force)=>{
+      if(!segs.has(ek)||F.open[ek]) return false;
+      const o=normalize(Object.assign({off:0},proto)), m=(CLEAR_MM-o.w)/2;
+      for(const off of [0,m,-m]){ o.off=off; if(!hit(rect(ek,o))){ F.open[ek]=o; return true; } }
+      if(force){ o.off=0; F.open[ek]=o; return true; }
+      return false;
+    };
+    const outside=(x,y)=>!has(f,x,y);
+    const exterior=(cs,noTer)=>{
+      const out={s:[],e:[],w:[],n:[]};
+      cs.forEach(([x,y])=>{
+        const ok=(nx,ny)=>outside(nx,ny)&&!(noTer&&F.ter.has(key(nx,ny)));
+        if(ok(x,y+1)) out.s.push(edgeKey(x,y,x,y+1));
+        if(ok(x+1,y)) out.e.push(edgeKey(x,y,x+1,y));
+        if(ok(x-1,y)) out.w.push(edgeKey(x-1,y,x,y));
+        if(ok(x,y-1)) out.n.push(edgeKey(x,y-1,x,y));
+      });
+      return [...out.s,...out.e,...out.w,...out.n];
+    };
+    const shared=(A,B)=>{
+      const inB=new Set(B.cells.map(c=>key(c[0],c[1]))), out=[];
+      A.cells.forEach(([x,y])=>D4.forEach(([dx,dy])=>{ if(inB.has(key(x+dx,y+dy))) out.push(edgeKey(x,y,x+dx,y+dy)); }));
+      const mid=(out.length-1)/2;
+      return out.map((e,i)=>[e,Math.abs(i-mid)]).sort((p,q)=>p[1]-q[1]).map(p=>p[0]);
+    };
+    // вход
+    if(f===0&&!rooms.some(r=>r.t==='porch')){
+      const e=rooms.find(r=>r.t===entryType)||rooms[0];
+      const w=(e.t==='shop'||e.t==='cafe')?1400:1000;
+      for(const ek of exterior(e.cells,true)) if(tryPlace(ek,{type:'door',kind:'normal',w,h:2100,sill:0})) break;
+    }
+    // двери к «родителю»
+    rooms.forEach(r=>{
+      if(r.parent==null) return;
+      const P=rooms[r.parent]; if(!P) return;
+      const small=['bath','ensuite','ward','pantry','tech','sauna','shower','closet','elec','foodst'].includes(r.t);
+      const wide=(r.t==='hall'||r.t==='stair')&&P.t==='living'||(P.t==='hall'||P.t==='stair')&&r.t==='living';
+      const w=r.t==='porch'?1000:wide?1400:r.out?900:(small?700:800);
+      const es=shared(r,P);
+      let ok=false; for(const ek of es) if(tryPlace(ek,{type:'door',kind:'normal',w,h:2100,sill:0})){ok=true;break;}
+      if(!ok&&es.length) tryPlace(es[0],{type:'door',kind:'normal',w,h:2100,sill:0},true);
+    });
+    // окна
+    rooms.forEach(r=>{
+      if(r.out) return;
+      const plan=windowPlan(r.t,r.cells.length); if(!plan) return;
+      let n=0;
+      for(const ek of exterior(r.cells,false)){
+        if(n>=plan.max) break;
+        if(tryPlace(ek,WIN[plan.list[n]||plan.rest])) n++;
+      }
+    });
+  });
+}
+
+// ---------- Витрина и состав помещений ----------
+const CATS={
+  house:{name:'Жилой дом', ic:'house', sub:'Для постоянного проживания, 1 или 2 этажа'},
+  commercial:{name:'Коммерческое здание', ic:'office', sub:'Клиника, офис, спа, ресторан, склад — 100–500 м²'},
+  tour:{name:'Туристический модуль', ic:'tour', sub:'Глэмпинг, база отдыха, гостевой дом'},
+};
+const SIZE_L={
+  office:{s:['до 4 мест','малый'],m:['6–8 мест','средний'],l:['10–12 мест','большой']},
+  cafe:{s:['до 12 мест','малое'],m:['до 24 мест','среднее'],l:['до 40 мест','большое']},
+  shop:{s:['зал ~20 м²','малый'],m:['зал ~45 м²','средний'],l:['зал ~70 м²','большой']},
+};
+const COM_DEF={
+  office:{s:{meet:0,cab:0,bath:1,kitchen:0,tech:0},m:{meet:1,cab:1,bath:1,kitchen:1,tech:0},l:{meet:1,cab:2,bath:2,kitchen:1,tech:1}},
+  cafe:{s:{storage:0,bath:1,staff:0,terrace:0},m:{storage:1,bath:2,staff:0,terrace:1},l:{storage:1,bath:2,staff:1,terrace:1}},
+  shop:{s:{storage:1,bath:1,staff:0},m:{storage:1,bath:1,staff:1},l:{storage:2,bath:1,staff:1}},
+};
+function catDefaults(cat){
+  if(cat==='house'){ const o={floors:1,beds:2}; return Object.assign(o,houseDefaults(o)); }
+  if(cat==='commercial') return Object.assign({purpose:'office',size:'m'},comDefaults('office','m'));
+  return {guests:4,beds:1,bath:1,terrace:1};
+}
+const m2=n=>Math.round(n*CELL_INNER)+' м²';
+function roomRows(cat,o){
+  if(cat==='house') return [
+    {k:'beds',n:'Спальни',s:o.beds>=2?'мастер-спальня — в торце крыла, с гардеробом и своим санузлом, без соседних спален':'спальня с гардеробом и санузлом',min:1,max:5},
+    {k:'kids',n:'Детские',s:'не рядом с мастер-спальней, окна на юг, санузел рядом',min:0,max:3},
+    {k:'cab',n:'Кабинет',s:'рабочее место у окна',min:0,max:2},
+    {k:'bath',n:'Санузлы',s:o.floors===2?'на обоих этажах, кроме санузла мастер-спальни':'кроме санузла мастер-спальни',min:o.floors===2?2:1,max:o.floors===2?4:3},
+    {k:'tech',n:'Тех. помещение',s:'до 2 ячеек, у входа или кухни, не у спален',min:0,max:1},
+    {k:'sauna',n:'Сауна',s:'с предбанником и душевой',min:0,max:1},
+    {k:'carport',n:'Навес для авто',s:'у входа, на 1–2 машины',min:0,max:1},
+    {k:'terrace',n:'Терраса',s:'открытая, у гостиной',min:0,max:1},
+    ...(o.floors===2?[{k:'balcony',n:'Балкон',s:'на втором этаже',min:0,max:1}]:[]),
+  ];
+  if(cat==='commercial') return COM_SPEC[o.purpose].rows.map(([k,n,sub,min,max])=>({k,n,s:sub,min,max}));
+  return [{k:'beds',n:'Спальни',s:'отдельные от гостиной',min:0,max:3},{k:'bath',n:'Санузлы',s:'',min:1,max:2},{k:'terrace',n:'Терраса',s:'открытая',min:0,max:1}];
+}
+function optGroups(cat,o){
+  if(cat==='house') return [
+    {k:'floors',l:'Этажность',opts:[[1,'1 этаж','всё на одном уровне'],[2,'2 этажа','спальни наверху']]},
+    {k:'beds',l:'Спальни',opts:[1,2,3,4,5].map(n=>[n,String(n),n===1?'спальня':(n<5?'спальни':'спален')])},
+  ];
+  if(cat==='commercial') return [
+    {k:'purpose',l:'Назначение',opts:Object.entries(COM_SPEC).map(([k,v])=>[k,v.name,v.sub])},
+    {k:'size',l:'Площадь',opts:['s','m','l'].map(s=>[s,COM_SIZES[s][0],COM_SIZES[s][1]])},
+  ];
+  return [{k:'guests',l:'Гостей',opts:[[2,'до 2','пара'],[4,'до 4','семья'],[6,'до 6','компания']]}];
+}
+function showTitle(cat,o){
+  if(cat==='house') return (o.floors===1?'Одноэтажный':'Двухэтажный')+' дом на '+plural(o.beds,'спальню','спальни','спален');
+  if(cat==='commercial') return COM_SPEC[o.purpose].name+', '+COM_SIZES[o.size][0];
+  return 'Туристический модуль до '+o.guests+' гостей';
+}
+function clampOpts(){
+  roomRows(show.cat,show.opts).forEach(r=>{ show.opts[r.k]=Math.min(r.max,Math.max(r.min,show.opts[r.k]|0)); });
+}
+let show={cat:null,opts:{},idx:0}, genError='';
+const poolCache={};
+function progKey(){ return show.cat+'|'+JSON.stringify(Object.keys(show.opts).sort().map(k=>[k,show.opts[k]])); }
+function pool(){
+  const k=progKey();
+  if(!poolCache[k]){
+    let p=show.cat==='house'?buildV3Pool(show.opts):[];
+    if(show.cat==='house'&&!p.length) p=buildTypedPool(show.opts);
+    if(show.cat==='house'&&!p.length) p=buildHousePool(show.opts);
+    if(!p.length) p=buildPool(buildProgram(show.cat,show.opts));
+    poolCache[k]=p;
+  }
+  return poolCache[k];
+}
+function generate(){
+  const p=pool();
+  if(!p.length){ genError='Не получилось разместить все помещения на участке 12×12 ячеек. Уберите что-нибудь'+(show.cat==='house'&&show.opts.floors===1?' или выберите 2 этажа':'')+'.'; update(); return false; }
+  genError='';
+  const lay=p[show.idx%p.length];
+  floors=layoutToFloors(lay); cur=0; mode='cells'; sel=null; userZoomed=false;
+  placeOpenings(lay,buildProgram(show.cat,show.opts).entry);
+  update(); return true;
+}
+function setOpt(k,v){
+  const prev=JSON.parse(JSON.stringify(show.opts));
+  show.opts[k]=v;
+  if(show.cat==='commercial'&&(k==='purpose'||k==='size')){ const keep={purpose:show.opts.purpose,size:show.opts.size}; show.opts=Object.assign(keep,comDefaults(keep.purpose,keep.size)); }
+  if(show.cat==='tour'&&k==='guests') show.opts.beds={2:0,4:1,6:2}[v];
+  if(show.cat==='house'&&(k==='beds'||k==='floors')) Object.assign(show.opts,houseDefaults(show.opts));
+  if(show.cat==='house'&&k==='floors'){ if(v===2){ show.opts.bath=Math.max(2,show.opts.bath); show.opts.balcony=1; } else { show.opts.bath=Math.min(show.opts.bath,3); } }
+  clampOpts(); show.idx=0;
+  if(!generate()){ /* не влезло — откат */ const err=genError; show.opts=prev; genError=err; renderShow(); renderRooms(); }
+}
+function roomSummary(){
+  const cnt={}, order=[];
+  floors.forEach(F=>(F.labels||[]).forEach(l=>{ if(['Прихожая','Холл','Коридор','Крыльцо','Предбанник','Душевая','Кладовая','Тамбур'].includes(l.t)) return; if(!cnt[l.t]){cnt[l.t]=0;order.push(l.t);} cnt[l.t]++; }));
+  const TO=['living','tour','office','cafe','shop','master','bed','kids','guest','hobby','meet','cab','kitchen','ward','pantry','laundry','storage','staff','tech','sauna','pred','shower','bath','ensuite','terrace','veranda','balcony'];
+  const MAIN=['Обеденный зал','Выставочный зал','Складское помещение','Open space','Холл / ресепшн','Ресепшн','Бассейн','Учебный класс','Актовый зал','Кабинет врача','Мастерская'];
+  const tOf=t=>{ if(MAIN.includes(t)) return -50+MAIN.indexOf(t); const e=Object.entries(RT).find(([,v])=>v.n===t); return e&&TO.indexOf(e[0])>=0?TO.indexOf(e[0]):(t==='Гостиная'?0:60); };
+  order.sort((p,q)=>tOf(p)-tOf(q));
+  const PL={'Спальня':['спальня','спальни','спален'],'Санузел':['санузел','санузла','санузлов'],'Детская':['детская','детские','детских'],'Кабинет':['кабинет','кабинета','кабинетов'],'Кабинет врача':['кабинет врача','кабинета врачей','кабинетов врачей'],'Учебный класс':['учебный класс','учебных класса','учебных классов'],'Массажный кабинет':['массажный кабинет','массажных кабинета','массажных кабинетов'],'Мастерская':['мастерская','мастерские','мастерских'],'Склад':['склад','склада','складов'],'Переговорная':['переговорная','переговорные','переговорных']};
+  return order.map((t,i)=>{
+    const n=cnt[t]; let s;
+    if(PL[t]) s=n===1?PL[t][0]:plural(n,...PL[t]); else s=n>1?t.toLowerCase()+' ×'+n:t.toLowerCase();
+    if(t==='Open space') s='open space';
+    return i===0?s.charAt(0).toUpperCase()+s.slice(1):s;
+  }).join(' · ');
+}
+function renderShow(){
+  const box=$('show');
+  document.querySelector('main').classList.toggle('noroom',!show.cat);
+  if(!show.cat){ box.hidden=true; $('regenBar').hidden=true; return; }
+  box.hidden=false; $('regenBar').hidden=false;
+  $('showEyebrow').textContent=CATS[show.cat].name;
+  $('showTitle').textContent=showTitle(show.cat,show.opts);
+  let cells=0, ter=0; floors.forEach(F=>{cells+=F.cells.size; ter+=F.ter.size;});
+  $('showDesc').textContent=roomSummary();
+  $('showStats').textContent=plural(cells,'ячейка','ячейки','ячеек')+' · '+(cells*CELL_INNER).toFixed(1)+' м² полезной площади'+(ter?' · открытые площадки '+(ter*CELL_GROSS).toFixed(1)+' м²':'');
+  const p=pool();
+  const cv=p.length?p[show.idx%p.length]:null;
+  const tName=cv&&cv.meta?((V3_TYPES.find(t=>t.id===cv.meta.type)||HOUSE_TYPES.find(t=>t.id===cv.meta.type)||{}).name||''):'';
+  $('regenVar').textContent=p.length?'Вариант '+(show.idx%p.length+1)+' из '+p.length+(tName?' · '+tName:''):'';
+  const nTypes=new Set(p.filter(l=>l.meta).map(l=>l.meta.type)).size;
+  const tn=$('typeNote');
+  if(show.cat==='house'&&p.length&&nTypes<3){ tn.hidden=false; tn.textContent='Для такого набора помещений подходит только '+plural(nTypes,'тип','типа','типов')+' контура — новые формы появятся, если убрать часть помещений или выбрать '+(show.opts.floors===1?'2 этажа':'другое число спален')+'.'; }
+  else tn.hidden=true;
+  $('showRegen').disabled=p.length<2;
+  const wrap=$('showOpts'); wrap.innerHTML='';
+  optGroups(show.cat,show.opts).forEach(g=>{
+    const og=document.createElement('div'); og.className='og';
+    og.innerHTML=`<div class="og-l">${g.l}</div>`;
+    const chips=document.createElement('div'); chips.className='chips';
+    g.opts.forEach(([v,t,s])=>{
+      const b=document.createElement('button');
+      b.className='chip'+(show.opts[g.k]===v?' on':'');
+      b.innerHTML=`<b>${t}</b><span>${s}</span>`;
+      b.onclick=()=>{ if(show.opts[g.k]!==v) setOpt(g.k,v); };
+      chips.appendChild(b);
+    });
+    og.appendChild(chips); wrap.appendChild(og);
+  });
+}
+function renderRooms(){
+  const box=$('rooms'); if(!show.cat){ box.hidden=true; return; }
+  box.hidden=false;
+  const list=$('roomList'); list.innerHTML='';
+  roomRows(show.cat,show.opts).forEach(r=>{
+    const v=show.opts[r.k]|0, toggle=r.max===1;
+    const row=document.createElement('div'); row.className='rrow';
+    row.innerHTML=`<div class="rtx"><b>${r.n}</b>${r.s?`<span>${r.s}</span>`:''}</div>`;
+    const ctl=document.createElement('div'); ctl.className='step';
+    if(toggle){
+      const t=document.createElement('button'); t.className='tgl'+(v?' on':''); t.setAttribute('aria-pressed',v?'true':'false'); t.setAttribute('aria-label',r.n);
+      t.onclick=()=>setOpt(r.k,v?0:1); ctl.appendChild(t);
+    } else {
+      const mi=document.createElement('button'); mi.textContent='−'; mi.disabled=v<=r.min; mi.setAttribute('aria-label','Убрать: '+r.n); mi.onclick=()=>setOpt(r.k,v-1);
+      const n=document.createElement('output'); n.textContent=v;
+      const pl=document.createElement('button'); pl.textContent='+'; pl.disabled=v>=r.max; pl.setAttribute('aria-label','Добавить: '+r.n); pl.onclick=()=>setOpt(r.k,v+1);
+      ctl.append(mi,n,pl);
+    }
+    row.appendChild(ctl); list.appendChild(row);
+  });
+  $('roomNote').hidden=!(show.cat==='house'&&show.opts.floors===2);
+  $('roomErr').textContent=genError; $('roomErr').hidden=!genError;
+}
+$('showRegen').onclick=()=>{ show.idx++; generate(); };
+$('showBack').onclick=()=>openWizard();
+
+// ---------- Стартовый экран ----------
+const ICONS={
+  house:'<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"><path d="M8 30 32 10l24 20"/><path d="M14 26v28h36V26"/><path d="M27 54V40h10v14"/></svg>',
+  office:'<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"><rect x="12" y="8" width="40" height="48"/><path d="M20 18h6M30 18h4M38 18h6M20 28h6M30 28h4M38 28h6M20 38h6M30 38h4M38 38h6"/><path d="M28 56v-8h8v8"/></svg>',
+  tour:'<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"><path d="M32 8 8 54h48z"/><path d="M32 8v46"/><path d="M24 54l8-14 8 14"/><path d="M4 54h56"/></svg>',
+  grid:'<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="8" y="8" width="42" height="42"/><path d="M8 22h42M8 36h42M22 8v42M36 8v42"/><path d="M44 52h16M52 44v16" stroke-width="3"/></svg>',
+};
+const wiz=$('wiz');
+function plural(n,a,b,c){ const m=n%10,h=n%100; return n+' '+(m===1&&h!==11?a:(m>=2&&m<=4&&(h<12||h>14)?b:c)); }
+function hasProject(){ return floors.some(f=>f.cells.size>0); }
+function renderWizard(){
+  $('wizQ').textContent='Что хотите построить?';
+  $('wizSub').textContent='Выберите тип объекта — сразу покажем готовую планировку. Дальше можно выбрать параметры, перегенерировать вариант или доработать его вручную.';
+  $('wizBack').hidden=true;
+  $('wizCrumbs').textContent='Конфигуратор модульных домов';
+  const grid=$('wizGrid'); grid.innerHTML='';
+  const items=[...Object.entries(CATS).map(([k,c])=>({k,t:c.name,s:c.sub,ic:c.ic})),{k:null,t:'Начать с нуля',s:'Пустой участок — соберёте всё сами',ic:'grid',ghost:true}];
+  items.forEach(it=>{
+    const b=document.createElement('button');
+    b.className='wcard'+(it.ghost?' ghost':'');
+    b.innerHTML=`<div class="ic">${ICONS[it.ic]}</div><b>${it.t}</b><span>${it.s}</span>`;
+    b.onclick=()=>{
+      closeWizard();
+      if(it.k){ show={cat:it.k,opts:catDefaults(it.k),idx:0}; genError=''; generate(); }
+      else { show={cat:null,opts:{},idx:0}; floors=[newFloor()]; cur=0; mode='cells'; sel=null; userZoomed=false; update(); }
+      window.scrollTo(0,0);
+    };
+    grid.appendChild(b);
+  });
+  const foot=$('wizFoot'); foot.innerHTML='';
+  if(hasProject()){
+    const c=document.createElement('button'); c.className='main'; c.textContent='Продолжить мой проект →';
+    c.onclick=closeWizard; foot.appendChild(c);
+  }
+}
+function openWizard(){ renderWizard(); wiz.hidden=false; document.body.style.overflow='hidden'; }
+function closeWizard(){ wiz.hidden=true; document.body.style.overflow=''; }
+$('wizClose').onclick=closeWizard;
+document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&!wiz.hidden) closeWizard(); });
+
+// ---------- Расчёт ----------
+function fmt(n){ return Math.round(n).toLocaleString('ru-RU'); }
+function calc(){
+  let cells=0, doors=0, wins=0, ter=0;
+  floors.forEach(f=>{
+    cells+=f.cells.size; ter+=f.ter.size;
+    Object.values(f.open).forEach(o=>o.type==='door'?doors++:wins++);
+  });
+  const seen=new Set(); let mods=0;
+  floors.forEach((f,fi)=>f.cells.forEach(k=>{
+    const id=fi+'|'+k; if(seen.has(id)) return;
+    mods++; const st=[[fi,k]]; seen.add(id);
+    while(st.length){
+      const [ff,kk]=st.pop(); const [x,y]=kk.split(',').map(Number);
+      [[ff,x+1,y],[ff,x-1,y],[ff,x,y+1],[ff,x,y-1],[ff+1,x,y],[ff-1,x,y]].forEach(([nf,nx,ny])=>{
+        const nk=key(nx,ny), nid=nf+'|'+nk;
+        if(has(nf,nx,ny)&&!seen.has(nid)){seen.add(nid);st.push([nf,nk]);}
+      });
+    }
+  }));
+  const price=Math.max(0,+priceEl.value||0), mount=Math.max(0,+mountEl.value||0);
+  $('sFloors').textContent=floors.length;
+  $('sCells').textContent=cells;
+  $('sMods').textContent=mods;
+  $('sDoors').textContent=doors;
+  $('sWins').textContent=wins;
+  $('sInner').textContent=(cells*CELL_INNER).toFixed(1).replace(/\.0$/,cells?'.0':'')+' м²';
+  $('sGross').textContent=(cells*CELL_GROSS).toFixed(1).replace(/\.0$/,cells?'.0':'')+' м²';
+  const tp=Math.max(0,+$('terPrice').value||0);
+  $('sTer').textContent=(ter*CELL_GROSS).toFixed(1).replace(/\.0$/,ter?'.0':'')+' м²';
+  $('sTotal').textContent=fmt(cells*(price+mount)+ter*tp)+' ₽';
+}
+
+// ---------- 3D ----------
+const view=$('view');
+let renderer, scene, camera, root;
+const cam={theta:-Math.PI/4, phi:0.95, r:24, target:new THREE.Vector3(N*S/2,0,N*S/2)};
+let userZoomed=false;
+
+function init3d(){
+  renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
+  view.insertBefore(renderer.domElement,view.firstChild);
+  scene=new THREE.Scene();
+  camera=new THREE.PerspectiveCamera(38,1,0.1,500);
+  scene.add(new THREE.HemisphereLight(0xffffff,0x8a8a8a,0.75));
+  const d1=new THREE.DirectionalLight(0xffffff,0.55); d1.position.set(-20,40,30); scene.add(d1);
+  const d2=new THREE.DirectionalLight(0xffffff,0.2); d2.position.set(30,20,-20); scene.add(d2);
+  const g=new THREE.BufferGeometry(), pts=[];
+  for(let i=0;i<=N;i++) pts.push(i*S,0,0, i*S,0,N*S, 0,0,i*S, N*S,0,i*S);
+  g.setAttribute('position',new THREE.Float32BufferAttribute(pts,3));
+  scene.add(new THREE.LineSegments(g,new THREE.LineBasicMaterial({color:0xb9b3a6,transparent:true,opacity:.45})));
+  root=new THREE.Group(); scene.add(root);
+  bindControls();
+  new ResizeObserver(resize).observe(view);
+  resize();
+}
+
+const M={
+  side:new THREE.MeshLambertMaterial({color:0x4b515b}),
+  top:new THREE.MeshLambertMaterial({color:0x8d949e}),
+  slab:new THREE.MeshLambertMaterial({color:0x5b6676}),
+  frame:new THREE.MeshLambertMaterial({color:0xe9eaec}),
+  door:new THREE.MeshLambertMaterial({color:0xc79a6b}),
+  glass:new THREE.MeshLambertMaterial({color:0xa9d3e3,transparent:true,opacity:.45,depthWrite:false}),
+  deck:new THREE.MeshLambertMaterial({color:0xb08a5e}),
+};
+const ghost={};
+Object.keys(M).forEach(k=>{ghost[k]=M[k].clone();ghost[k].transparent=true;ghost[k].opacity=k==='glass'?.08:.16;ghost[k].depthWrite=false;});
+const lineMat=new THREE.LineBasicMaterial({color:0xe0592a});
+const lineGhost=new THREE.LineBasicMaterial({color:0xe0592a,transparent:true,opacity:.2});
+const boxGeo=new THREE.BoxGeometry(1,1,1);
+
+function box(x0,x1,y0,y1,z0,z1,top,side){
+  const m=new THREE.Mesh(boxGeo,[side,side,top,side,side,side]);
+  m.scale.set(x1-x0,y1-y0,z1-z0);
+  m.position.set((x0+x1)/2,(y0+y1)/2,(z0+z1)/2);
+  root.add(m);
+}
+// Прямоугольник в плоскости стены: along — от/до вдоль стены, across — смещение поперёк от оси, толщина d
+function wallBox(horiz,line,a0,a1,y0,y1,c0,c1,top,side){
+  if(horiz) box(a0,a1,y0,y1,line+c0,line+c1,top,side);
+  else box(line+c0,line+c1,y0,y1,a0,a1,top,side);
+}
+
+function build3d(){
+  while(root.children.length){ root.remove(root.children[0]); }
+  let minX=Infinity,maxX=-Infinity,minZ=Infinity,maxZ=-Infinity,top=0,any=false;
+  floors.forEach((F,f)=>{
+    const g=f>cur, mat=g?ghost:M;
+    const base=f*H, wy0=base+SLAB, wy1=base+H;
+    const lines=[];
+    const holes=f>0?stairBands(f-1):[];
+    F.cells.forEach(k=>{
+      any=true;
+      const [x,y]=k.split(',').map(Number);
+      const X0=x*S,X1=X0+S,Z0=y*S,Z1=Z0+S;
+      minX=Math.min(minX,X0);maxX=Math.max(maxX,X1);minZ=Math.min(minZ,Z0);maxZ=Math.max(maxZ,Z1);
+      if(!g) top=Math.max(top,wy1);
+      let sx0=X0-(has(f,x-1,y)?0:T/2), sx1=X1+(has(f,x+1,y)?0:T/2);
+      let sz0=Z0-(has(f,x,y-1)?0:T/2), sz1=Z1+(has(f,x,y+1)?0:T/2);
+      // над лестницей перекрытия нет
+      if(!holes.some(b=>b.cells.includes(k))) box(sx0,sx1,base,wy0,sz0,sz1,mat.slab,mat.side);
+      const yl=wy0+0.005;
+      lines.push(X0,yl,Z0,X1,yl,Z0, X1,yl,Z0,X1,yl,Z1, X1,yl,Z1,X0,yl,Z1, X0,yl,Z1,X0,yl,Z0);
+    });
+
+    // стены по осям сетки (±100 мм): растровая карта с шагом 50 мм
+    const R=0.05, OFF=4, G=Math.round(N*S/R)+OFF*2, q=v=>Math.round(v/R)+OFF;
+    const map=new Uint8Array(G*G);
+    const fill=(x0,x1,z0,z1,val)=>{
+      const a0=Math.max(0,q(x0)),a1=Math.min(G,q(x1)),b0=Math.max(0,q(z0)),b1=Math.min(G,q(z1));
+      for(let j=b0;j<b1;j++)for(let i=a0;i<a1;i++) map[j*G+i]=val;
+    };
+    const segs=wallSegments(f);
+    const deg=new Map();
+    segs.forEach(s=>{
+      [[s.x1,s.z1],[s.x2,s.z2]].forEach(([vx,vz])=>{const vk=vx+','+vz; deg.set(vk,(deg.get(vk)||0)+1);});
+    });
+    segs.forEach(s=>{
+      const e1=deg.get(s.x1+','+s.z1)>1?T/2:0, e2=deg.get(s.x2+','+s.z2)>1?T/2:0;
+      if(s.z1===s.z2) fill(s.x1*S-e1,s.x2*S+e2,s.z1*S-T/2,s.z1*S+T/2,1);
+      else fill(s.x1*S-T/2,s.x1*S+T/2,s.z1*S-e1,s.z2*S+e2,1);
+    });
+    // вырезаем проёмы на всю высоту, потом добавляем подоконную часть и перемычку
+    const ops=[];
+    Object.entries(F.open).forEach(([ek,o])=>{
+      const s=segs.get(ek); if(!s) return;
+      const horiz=s.z1===s.z2;
+      const [u0,u1]=openingSpan(o);
+      const start=(horiz?s.x1:s.z1)*S, line=(horiz?s.z1:s.x1)*S;
+      const a0=start+u0*S, a1=start+u1*S;
+      if(horiz) fill(a0,a1,line-T/2,line+T/2,0); else fill(line-T/2,line+T/2,a0,a1,0);
+      ops.push({o,horiz,line,a0,a1});
+    });
+    for(let j=0;j<G;j++){
+      for(let i=0;i<G;i++){
+        if(map[j*G+i]!==1) continue;
+        let w=1; while(i+w<G&&map[j*G+i+w]===1) w++;
+        let h=1;
+        outer: while(j+h<G){
+          for(let k=0;k<w;k++) if(map[(j+h)*G+i+k]!==1) break outer;
+          h++;
+        }
+        for(let jj=j;jj<j+h;jj++)for(let ii=i;ii<i+w;ii++) map[jj*G+ii]=2;
+        box((i-OFF)*R,(i+w-OFF)*R,wy0,wy1,(j-OFF)*R,(j+h-OFF)*R,mat.top,mat.side);
+      }
+    }
+    ops.forEach(({o,horiz,line,a0,a1})=>{
+      const sill=sillOf(o)/1000, hh=o.h/1000;
+      const y0=wy0+sill, y1=wy0+sill+hh, fr=0.05, fd=0.07;
+      if(sill>0) wallBox(horiz,line,a0,a1,wy0,y0,-T/2,T/2,mat.top,mat.side);   // подоконная часть
+      wallBox(horiz,line,a0,a1,y1,wy1,-T/2,T/2,mat.top,mat.side);              // перемычка
+      if(o.type==='door'){
+        // коробка и полотно
+        wallBox(horiz,line,a0,a0+fr,y0,y1,-fd/2,fd/2,mat.frame,mat.frame);
+        wallBox(horiz,line,a1-fr,a1,y0,y1,-fd/2,fd/2,mat.frame,mat.frame);
+        wallBox(horiz,line,a0,a1,y1-fr,y1,-fd/2,fd/2,mat.frame,mat.frame);
+        wallBox(horiz,line,a0+fr,a1-fr,y0,y1-fr,-0.02,0.02,mat.door,mat.door);
+      } else {
+        // окно — только стекло на весь проём
+        wallBox(horiz,line,a0,a1,y0,y1,-0.01,0.01,mat.glass,mat.glass);
+      }
+    });
+    // террасы и балконы: настил и ограждение
+    F.ter.forEach(k=>{
+      any=true;
+      const [x,y]=k.split(',').map(Number);
+      const X0=x*S,X1=X0+S,Z0=y*S,Z1=Z0+S;
+      minX=Math.min(minX,X0);maxX=Math.max(maxX,X1);minZ=Math.min(minZ,Z0);maxZ=Math.max(maxZ,Z1);
+      box(X0,X1,base,base+SLAB*0.8,Z0,Z1,mat.deck,mat.side);
+      const free=(nx,ny)=>!F.ter.has(key(nx,ny))&&!F.cells.has(key(nx,ny));
+      const ry=base+SLAB*0.8, rh=1.0, rt=0.05;
+      const rail=(horiz,line,a0,a1)=>{
+        wallBox(horiz,line,a0,a1,ry+rh-rt,ry+rh,-rt,rt,mat.frame,mat.frame);
+        wallBox(horiz,line,a0,a1,ry+0.1,ry+0.1+rt,-rt/2,rt/2,mat.frame,mat.frame);
+        for(let i=0;i<=4;i++){ const a=a0+(a1-a0)*i/4; wallBox(horiz,line,Math.max(a0,a-rt),Math.min(a1,a+rt),ry,ry+rh,-rt,rt,mat.frame,mat.frame); }
+      };
+      if(free(x,y-1)) rail(true,Z0+rt,X0,X1);
+      if(free(x,y+1)) rail(true,Z1-rt,X0,X1);
+      if(free(x-1,y)) rail(false,X0+rt,Z0,Z1);
+      if(free(x+1,y)) rail(false,X1-rt,Z0,Z1);
+    });
+    // лестничные марши
+    stairBands(f).forEach(b=>buildStair3d(b,wy0,mat));
+    if(lines.length){
+      const lg=new THREE.BufferGeometry();
+      lg.setAttribute('position',new THREE.Float32BufferAttribute(lines,3));
+      root.add(new THREE.LineSegments(lg,g?lineGhost:lineMat));
+    }
+  });
+  if(any){
+    cam.target.set((minX+maxX)/2,Math.max(top,H)/2,(minZ+maxZ)/2);
+    if(!userZoomed){
+      const span=Math.max(maxX-minX,maxZ-minZ,top);
+      cam.r=Math.max(14,span*2.1+6);
+    }
+  } else {
+    cam.target.set(N*S/2,0,N*S/2);
+    if(!userZoomed) cam.r=30;
+  }
+  render();
+}
+
+function render(){
+  const {theta,phi,r,target}=cam;
+  camera.position.set(
+    target.x+r*Math.sin(phi)*Math.cos(theta),
+    target.y+r*Math.cos(phi),
+    target.z+r*Math.sin(phi)*Math.sin(theta)
+  );
+  camera.lookAt(target);
+  renderer.render(scene,camera);
+}
+function resize(){
+  const w=view.clientWidth,h=view.clientHeight;
+  renderer.setSize(w,h); camera.aspect=w/h; camera.updateProjectionMatrix(); render();
+}
+function bindControls(){
+  const pointers=new Map(); let pinch=0;
+  view.addEventListener('pointerdown',e=>{view.setPointerCapture(e.pointerId);pointers.set(e.pointerId,[e.clientX,e.clientY]);});
+  view.addEventListener('pointermove',e=>{
+    if(!pointers.has(e.pointerId)) return;
+    const [px0,py0]=pointers.get(e.pointerId);
+    pointers.set(e.pointerId,[e.clientX,e.clientY]);
+    if(pointers.size===1){
+      cam.theta+=(e.clientX-px0)*0.008;
+      cam.phi=Math.min(1.5,Math.max(0.15,cam.phi-(e.clientY-py0)*0.008));
+      render();
+    } else if(pointers.size===2){
+      const [a,b]=[...pointers.values()];
+      const d=Math.hypot(a[0]-b[0],a[1]-b[1]);
+      if(pinch){ zoom(pinch/d); }
+      pinch=d;
+    }
+  });
+  const up=e=>{pointers.delete(e.pointerId); if(pointers.size<2) pinch=0;};
+  view.addEventListener('pointerup',up); view.addEventListener('pointercancel',up);
+  view.addEventListener('wheel',e=>{e.preventDefault(); zoom(Math.exp(e.deltaY*0.001));},{passive:false});
+}
+function zoom(f){ userZoomed=true; cam.r=Math.min(90,Math.max(6,cam.r*f)); render(); }
+
+// ---------- Обновление ----------
+function prune(){
+  // проёмы на исчезнувших стенах удаляются
+  floors.forEach((F,f)=>{
+    const segs=wallSegments(f);
+    Object.keys(F.open).forEach(ek=>{ if(!segs.has(ek)) delete F.open[ek]; else normalize(F.open[ek]); });
+  });
+  floors.forEach((F,f)=>{
+    F.ter.forEach(k=>{ if(F.cells.has(k)) F.ter.delete(k); });
+    F.labels=(F.labels||[]).filter(l=>{ const k=key(Math.floor(l.x),Math.floor(l.y)); return F.cells.has(k)||F.ter.has(k); });
+    F.stairs=(F.stairs||[]).filter(st=>stairCells(st).every(([x,y])=>has(f,x,y)));
+  });
+  if(sel && !floors[cur].open[sel]) sel=null;
+}
+function update(){ prune(); renderShow(); renderRooms(); renderTabs(); renderTools(); renderPlan(); renderEditor(); build3d(); calc(); save(); }
+
+load();
+init3d();
+update();
+openWizard();
+const mq=window.matchMedia('(prefers-color-scheme: dark)');
+if(mq.addEventListener) mq.addEventListener('change',renderPlan);
+})();
+</script>
+</body>
+</html>
